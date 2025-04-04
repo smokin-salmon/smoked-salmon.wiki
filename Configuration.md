@@ -8,7 +8,7 @@
 | `DOTTORRENTS_DIR` | Path | Directory where `.torrent` files are saved after upload. Safe to use a folder scanned by a torrent client that deletes `.torrent` files. |
 | `RED_SESSION` | String | Authentication cookie for RED. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `OPS_SESSION` | String | Authentication cookie for OPS. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
-| `PTPIMG_KEY` | String | Required for using ptpimg as image host. Get from logging into ptpimg, inspect element, and search for "api_key". |
+| `PTPIMG_KEY` | String | Required for using ptpimg as image host. Get from logging into ptpimg, go to Developpers tools, Elements tab, and search for "api_key". |
 | `DISCOGS_TOKEN` | String | Required for Discogs metadata. Create a Discogs account and get token from https://www.discogs.com/settings/developers. |
 
 ## Tracker Options
