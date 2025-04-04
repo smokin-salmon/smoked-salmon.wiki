@@ -33,6 +33,10 @@
 | `CHECK_RECENT_UPLOADS` | Boolean | `True` | Whether to check logs for recent possible duplicates. |
 | `LOG_DUPE_TOLERANCE` | Number | `0.5` | Similarity threshold for flagging possible duplicates. |
 | `COPY_UPLOADED_URL_TO_CLIPBOARD` | Boolean | `False` | Copy permalinks to clipboard after uploads. Don't enable over SSH. |
+| `YES_ALL` | Boolean | `False` | Automatically answers "Yes" to all questions. Allows for faster upload although riskier (dupe, bad lossless files, ...). |
+| `DEBUG_TRACKER_CONNECTION` | Boolean | `False` | Outputs requests responses from trackers connection. |
+| `UPDATE_NOTIFICATION` | Boolean | `True` | Checks if a newer version of smoked-salmon is available on github. |
+| `UPDATE_NOTIFICATION_VERBOSE` | Boolean | `True` | Outputs the detailed changelog between the local version and the latest version on github. |
 
 ## File and Folder Naming Options
 
@@ -68,8 +72,7 @@
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `SIMULTANEOUS_SPECTRALS` | Integer | `3` | Number of spectrals to generate simultaneously. |
-| `SIMULTANEOUS_CONVERSIONS` | Integer | `2` | Number of transcodes/downconverts to process simultaneously. |
+| `SIMULTANEOUS_THREADS` | Integer | `3` | Number of threads to use for spectrals generation, transcodes, downconverts ... |
 
 ## Search Options
 
