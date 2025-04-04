@@ -6,7 +6,6 @@
 |--------|------|-------------|
 | `DOWNLOAD_DIRECTORY` | Path | Directory where your files are moved to after upload. Usually the download directory for your torrent client |
 | `DOTTORRENTS_DIR` | Path | Directory where `.torrent` files are saved after upload. Safe to use a folder scanned by a torrent client that deletes `.torrent` files. |
-| `DOWNLOAD_QUEUE_FOLDER` | Path | No clue what this is for |
 | `RED_SESSION` | String | Authentication cookie for RED. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `OPS_SESSION` | String | Authentication cookie for OPS. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `PTPIMG_KEY` | String | Required for using ptpimg as image host. Get from logging into ptpimg, inspect element, and search for "api_key". |
