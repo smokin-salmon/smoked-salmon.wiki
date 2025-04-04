@@ -9,7 +9,6 @@
 | `RED_SESSION` | String | Authentication cookie for RED. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `OPS_SESSION` | String | Authentication cookie for OPS. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `PTPIMG_KEY` | String | Required for using ptpimg as image host. Get from logging into ptpimg, go to Developpers tools, Elements tab, and search for "api_key". |
-| `DISCOGS_TOKEN` | String | Required for Discogs metadata. Create a Discogs account and get token from https://www.discogs.com/settings/developers. |
 
 ## Tracker Options
 
@@ -78,11 +77,12 @@
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `SEARCH_LIMIT` | Integer | `3` | Maximum number of results to show per metadata source. |
+| `DISCOGS_TOKEN` | String | Required for Discogs metadata. Create a Discogs account and get token from https://www.discogs.com/settings/developers. |
 | `QOBUZ_APP_ID` | String | `None` | Found on qobuz in your auth response when logged in to the web-player (see below) |
 | `QOBUZ_USER_AUTH_TOKEN` | String | `None` | Found on qobuz in your auth response when logged in to the web-player (see below) |
 | `TIDAL_TOKEN` | String | `None` | Found on tidal in your events response when logged in to the web-player (see below) |
 | `TIDAL_SEARCH_REGIONS` | List[String] | `['DE', 'NZ', 'US', 'GB']` | Regions to search on Tidal. |
-| `TIDAL_FETCH_REGIONS` | List[String] | `None` | Regions to use for fetching Tidal metadata. |
+| `TIDAL_FETCH_REGIONS` | List[String] | `['DE', 'NZ', 'US', 'GB']` | Regions to use for fetching Tidal metadata. |
 | `USER_AGENT` | String | `'salmon uploading tools, maintained by lights'` | User agent for sites with API policies. |
 | `SEARCH_EXCLUDED_LABELS` | Set[String] | `None` | Labels to exclude from metadata search results. |
 
