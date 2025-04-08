@@ -26,17 +26,11 @@
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `CHECK_REQUESTS` | Boolean | `True` | Whether to search for possible request fills. |
-| `ALWAYS_ASK_FOR_REQUEST_FILL` | Boolean | `False` | If true, always prompts for request ID input, even when no requests are found. |
-| `CHECK_RECENT_UPLOADS` | Boolean | `True` | Whether to check logs for recent possible duplicates. |
-| `LOG_DUPE_TOLERANCE` | Number | `0.5` | Similarity threshold for flagging possible duplicates. |
-| `COPY_UPLOADED_URL_TO_CLIPBOARD` | Boolean | `False` | Copy permalinks to clipboard after uploads. Don't enable over SSH. |
-| `YES_ALL` | Boolean | `False` | Automatically answers "Yes" to all questions. Allows for faster upload although riskier (dupe, bad lossless files, ...). |
 | `DEBUG_TRACKER_CONNECTION` | Boolean | `False` | Outputs requests responses from trackers connection. |
 | `UPDATE_NOTIFICATION` | Boolean | `True` | Checks if a newer version of smoked-salmon is available on github. |
 | `UPDATE_NOTIFICATION_VERBOSE` | Boolean | `True` | Outputs the detailed changelog between the local version and the latest version on github. |
 
-## File and Folder Naming Options
+## File/Folder Naming Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -51,25 +45,31 @@
 | `BLACKLISTED_SUBSTITUTION` | String | `'_'` | Character to replace OS-reserved characters with. |
 | `FULLWIDTH_REPLACEMENTS` | Boolean | `False` | Use CJK fullwidth equivalents for blacklisted characters. |
 | `BLACKLISTED_GENRES` | Set[String] | `{'Soundtrack'}` | Genres to exclude or replace with "delete.this.tag". |
+
+## Tagging options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
 | `REVIEW_AS_COMMENT_TAG` | Boolean | `True` | Include reviews in comment tag for each track. |
 | `STRIP_USELESS_VERSIONS` | Boolean | `True` | Remove descriptors like "Original Mix" from track titles. |
 | `ADD_EDITION_TITLE_TO_ALBUM_TAG` | Boolean | `True` | Add edition titles like "Remastered" to album tag. |
-| `EMPTY_TRACK_COMMENT_TAG` | Boolean | `False` | Removes track tag comments before upload |
+| `EMPTY_TRACK_COMMENT_TAG` | Boolean | `True` | Removes track tag comments before upload |
 
 ## Upload Process Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
+| `CHECK_REQUESTS` | Boolean | `True` | Whether to search for possible request fills. |
+| `ALWAYS_ASK_FOR_REQUEST_FILL` | Boolean | `False` | If true, always prompts for request ID input, even when no requests are found. |
+| `CHECK_RECENT_UPLOADS` | Boolean | `True` | Whether to check logs for recent possible duplicates. |
+| `LOG_DUPE_TOLERANCE` | Number | `0.5` | Similarity threshold for flagging possible duplicates. |
+| `COPY_UPLOADED_URL_TO_CLIPBOARD` | Boolean | `False` | Copy permalinks to clipboard after uploads. Don't enable over SSH. |
+| `YES_ALL` | Boolean | `False` | Automatically answers "Yes" to all questions. Allows for faster upload although riskier (dupe, bad lossless files, ...). |
 | `FLAC_COMPRESSION_LEVEL` | Integer | `8` | FLAC compression level (0-8, higher = smaller files but slower). |
 | `NATIVE_SPECTRALS_VIEWER` | Boolean | `False` | Use feh instead of web interface for viewing spectrals. |
 | `PROMPT_PUDDLETAG` | Boolean | `False` | Prompt to open files in puddletag for manual tag editing. |
 | `FEH_FULLSCREEN` | Boolean | `True` | Open feh in fullscreen mode for spectral viewing. |
 | `COMPRESS_SPECTRALS` | Boolean | `False` | Compress spectral images with optipng (requires installation). |
-
-## Multithreading Options
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
 | `SIMULTANEOUS_THREADS` | Integer | `3` | Number of threads to use for spectrals generation, transcodes, downconverts ... |
 
 ## Search Options
@@ -122,6 +122,7 @@ Removing TIDAL_TOKEN from your config file will disable Tidal metadata search.
 | `BITRATES_IN_T_DESC` | Boolean | `False` | Include track bitrates in torrent description. |
 | `USE_UPC_AS_CATNO` | Boolean | `True` | Use UPC code as catalog number when not found. |
 | `ICONS_IN_DESCRIPTIONS` | Boolean | `False` | Include icons for metadata sources in descriptions. |
+| `LMA_COMMENT_IN_T_DESC` | Boolean | `False` | Includes the full Lossy Master Approval report (text, optional source info, and spectrals) in the release description. |
 
 ## Image Upload Options
 
