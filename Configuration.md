@@ -131,10 +131,9 @@ Removing TIDAL_TOKEN from your config file will disable Tidal metadata search.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `IMAGE_UPLOADER` | String | `'ptpimg'` | Host for general image uploads. |
-| `COVER_UPLOADER` | String | `'ptpimg'` | Host for cover image uploads. |
-| `SPECS_UPLOADER` | String | `'ptpimg'` | Host for spectral image uploads. |
-| `IMGUR_CLIENT_ID` | String | `None` | Required if using imgur as image host. |
+| `IMAGE_UPLOADER` | String | `'ptpimg'` | Host for general image uploads (possible values: ptpimg, ptscreens, oeimg, catbox, emp). |
+| `COVER_UPLOADER` | String | `'ptpimg'` | Host for cover image uploads (possible values: ptpimg, ptscreens, oeimg, catbox, emp). |
+| `SPECS_UPLOADER` | String | `'ptpimg'` | Host for spectral image uploads (possible values: ptpimg, ptscreens, oeimg, catbox, emp). |
 
 ## Webserver Options
 
