@@ -103,14 +103,13 @@ This will enable Qobuz in smoked-salmon.
 Removing both QOBUZ_APP_ID and QOBUZ_USER_AUTH_TOKEN from your config file will disable Qobuz metadata search.
 
 ### Tidal TOKEN
-NOTE: it seems that retrieving the X-Tidal-Token is currently impossible using this method.
 * Create an account on [Tidal](https://tidal.com/).
 * Open the [Tidal Web Player](https://listen.tidal.com/).
 * Open the Developer Tools in your browser (usually by pressing F12 or right-clicking on the page and selecting "Inspect").
 * Navigate to the "Network" tab in the Developer Tools.
 * Start playing any song (with the free tier, it will play 30 seconds of the song, you don't need more)
-* In the "Network" tab of the Developer Tools, look for an XHR request named "events"
-* Click on the "events" request
+* In the "Network" tab of the Developer Tools, look for an XHR request named "playbackinfo"
+* Click on the "playbackinfo" request
 * In the "Request Headers" section, locate X-Tidal-Token
 * Copy the values of X-Tidal-Token into your configuration file.
 
