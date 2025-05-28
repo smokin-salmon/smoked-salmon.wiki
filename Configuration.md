@@ -9,6 +9,8 @@
 | `RED_SESSION` | String | Authentication cookie for RED. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `OPS_SESSION` | String | Authentication cookie for OPS. Get from browser by logging in with "Remember Me" checked, then inspect element, go to Application tab, and copy the Session cookie. |
 | `PTPIMG_KEY` | String | Required for using ptpimg as image host. Get from logging into ptpimg, go to Developpers tools, Elements tab, and search for "api_key". |
+| `PTSCREENS_KEY` | String | Required for using ptscreens as image host. Get from logging into ptscreens, go to Settings, API tab, and generate your "api_key". |
+| `OEIMG_KEY` | String | Required for using oeimg as image host. Get from logging into oeimg, go to Settings, API tab, and generate your "api_key". |
 
 ## Tracker Options
 
@@ -101,6 +103,7 @@ This will enable Qobuz in smoked-salmon.
 Removing both QOBUZ_APP_ID and QOBUZ_USER_AUTH_TOKEN from your config file will disable Qobuz metadata search.
 
 ### Tidal TOKEN
+NOTE: it seems that retrieving the X-Tidal-Token is currently impossible using this method.
 * Create an account on [Tidal](https://tidal.com/).
 * Open the [Tidal Web Player](https://listen.tidal.com/).
 * Open the Developer Tools in your browser (usually by pressing F12 or right-clicking on the page and selecting "Inspect").
