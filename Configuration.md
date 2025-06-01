@@ -31,6 +31,9 @@
 | `DEBUG_TRACKER_CONNECTION` | Boolean | `False` | Outputs requests responses from trackers connection. |
 | `UPDATE_NOTIFICATION` | Boolean | `True` | Checks if a newer version of smoked-salmon is available on github. |
 | `UPDATE_NOTIFICATION_VERBOSE` | Boolean | `True` | Outputs the detailed changelog between the local version and the latest version on github. |
+| `DISABLE_HARDLINKS` | Boolean | False | If True, hardlinks won't be used when copying files. |
+| `TMP_DIR` | Path| None | If set, spectrals will be generated in this folder. If undefined/None, spectrals will be generated in the albums folders during upload. |
+| `CLEAN_TMP_DIR` | Boolean | If True, remove all files from the temp folder on startup. If TMP_DIR is not set, this option has no effect. Make sure the TMP_DIR folder is only used by smoked_salmon when using this option, as all files inside it will be removed. |
 
 ## File/Folder Naming Options
 
