@@ -1,4 +1,4 @@
-smoked-salmon is a tool that will help you find, tag, clean, check and upload music to gazelle.
+smoked-salmon is a tool that will help you find, tag, clean, check and upload music to Gazelle-based trackers (RED, OPS, DIC).
 
 ## Usage
 
@@ -12,10 +12,12 @@ Options:
 
 Commands:
   check            Check/evaluate various aspects of files and folders
-  checkspecs       Will check the spectrals of a given torrent based on local...
+  checkconf        Check config and connection to trackers, metadata sources, and seedbox
+  checkspecs       Check the spectrals of a given torrent based on local files
   compress         Recompress a directory of FLACs to level 8
   descgen          Generate a description from metadata sources
   downconv         Downconvert a dir of 24bit FLACs to 16bit
+  health           Check the status of smoked-salmon's config and CLI dependencies
   images           Create and manage uploads to image hosts
   meta             Scrape metadata from release link
   metas            Search for releases from metadata providers
@@ -24,24 +26,48 @@ Commands:
   specs            Generate and open spectrals for a folder
   tag              Interactively tag an album
   transcode        Transcode a dir of FLACs into "perfect" MP3
-  up               Command to upload an album folder to a Gazelle Site.
+  up               Command to upload an album folder to a Gazelle Site
   web              Start the salmon web server
 ```
+
+### Key Commands
+
+| Command | Description |
+|---------|-------------|
+| `salmon migrate` | Initialize or upgrade the database (run once before first use) |
+| `salmon checkconf` | Verify tracker connections, metadata sources, and seedbox config |
+| `salmon health` | Check that all required CLI tools are installed |
+| `salmon up /path/to/album -s WEB` | Upload an album with WEB source |
+| `salmon specs /path/to/album` | Generate and view spectrals for a folder |
+| `salmon check log /path/to/album` | Check and score a CD rip log file |
+| `salmon check integrity /path/to/album` | Verify integrity of FLAC/MP3 files |
+| `salmon check mqa /path/to/file.flac` | Check if a FLAC contains MQA markers |
+| `salmon check upconv /path/to/album` | Check 24-bit FLACs for upconversion |
+| `salmon metas "Artist Album"` | Search metadata sources for a release |
+| `salmon tag /path/to/album -s CD` | Interactively tag an album without uploading |
+| `salmon transcode /path/to/album -b V0` | Transcode FLACs to MP3 V0 |
+| `salmon downconv /path/to/album` | Downconvert 24-bit FLACs to 16-bit |
 
 ## Setup and Updating
 
 Follow the [installation guide](https://github.com/smokin-salmon/smoked-salmon/wiki/Installation).
-All of the different configuration options can be found [here](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration)
+All of the different configuration options can be found [here](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration).
 
-#### To update run the following commands
-For manual installs:
+### Updating smoked-salmon
+
+For **uv tool installs**:
+```bash
+uv tool upgrade salmon
+```
+
+For **manual/development installs**:
 ```bash
 cd smoked-salmon
 git pull
 uv sync
 ```
 
-For Docker users:
+For **Docker users**:
 ```bash
-docker pull smokin-salmon/smoked-salmon:latest
+docker pull ghcr.io/smokin-salmon/smoked-salmon:latest
 ```
