@@ -61,7 +61,8 @@ Remove or comment out this entire section to disable Tidal as a metadata source.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `token` | String | **Required** | Tidal API token. See instructions below. |
+| `client_id` | String | **Required** | Client ID of your Tidal developer app. See instructions below. |
+| `client_secret` | String | **Required** | Client secret of your Tidal developer app. See instructions below. |
 | `regions` | List[String] | `["de", "nz", "us", "gb"]` | Tidal storefront regions to search for metadata. |
 
 ### Qobuz `[metadata.qobuz]`
@@ -295,16 +296,21 @@ The spectral viewer is accessible at `http://localhost:55110/spectrals` by defau
 
 Removing both `app_id` and `user_auth_token` (or the entire `[metadata.qobuz]` section) disables Qobuz metadata.
 
-### Tidal `token`
+### Tidal `client_id` and `client_secret`
 
-1. Create or log in to your account at [https://tidal.com/](https://tidal.com/).
-2. Open the [Tidal Web Player](https://listen.tidal.com/) in your browser.
-3. Open Developer Tools (F12 or right-click → Inspect).
-4. Go to the **Network** tab.
-5. Start playing any track (a 30-second preview on a free account is sufficient).
-6. Look for an XHR request related to `playbackinfo` or streaming.
-7. In the **Request Headers**, locate `X-Tidal-Token`.
-8. Copy that value into `[metadata.tidal]` → `token` in your `config.toml`.
+Tidal retired the API that used the `X-Tidal-Token` from the web player, so a `token` no longer works.
+salmon uses Tidal's developer API instead, with the client-credentials flow. This needs salmon
+0.11.0 or later; in 0.10.1, Tidal metadata does not work.
+
+1. Log in at [https://developer.tidal.com](https://developer.tidal.com) with your Tidal account (free).
+2. In the developer dashboard, create an app.
+3. Copy the app's client ID and client secret into `[metadata.tidal]` in your `config.toml`:
+   ```toml
+   [metadata.tidal]
+   client_id = 'your-client-id'
+   client_secret = 'your-client-secret'
+   ```
+4. Delete the old `token` line, and run `salmon checkconf -m` to test the connection.
 
 Removing the entire `[metadata.tidal]` section disables Tidal metadata.
 

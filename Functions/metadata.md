@@ -36,7 +36,7 @@ Qobuz is a high-resolution music streaming service. It provides good label and c
 
 ### Tidal
 
-Tidal has a lot of releases available for metadata scraping; however, the formatting is not consistent and the artists can be fucky. No catalog information is provided. It is good pretty much only as a base for downloaded content. Requires a `token` in `[metadata.tidal]`. Multiple regions can be configured via `regions` in the same section.
+Tidal has a lot of releases available for metadata scraping; however, the formatting is not consistent and the artists can be fucky. No catalog information is provided. It is good pretty much only as a base for downloaded content. Requires `client_id` and `client_secret` in `[metadata.tidal]`; the [Configuration](../Configuration) page explains how to get them. Multiple regions can be configured via `regions` in the same section.
 
 ### Deezer
 
