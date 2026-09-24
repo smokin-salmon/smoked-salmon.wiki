@@ -300,7 +300,7 @@ Removing both `app_id` and `user_auth_token` (or the entire `[metadata.qobuz]` s
 
 Tidal retired the API that used the `X-Tidal-Token` from the web player, so a `token` no longer works.
 salmon uses Tidal's developer API instead, with the client-credentials flow. This needs salmon
-0.11.0 or later (until 0.11.0 is released, install from `master`); in 0.10.1, Tidal metadata does not work.
+0.11.0 or later; in 0.10.1 and earlier, Tidal metadata does not work.
 
 1. Log in at [https://developer.tidal.com](https://developer.tidal.com) with your Tidal account (free).
 2. In the developer dashboard, create an app.
