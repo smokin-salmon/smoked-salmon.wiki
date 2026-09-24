@@ -50,8 +50,9 @@ installation from the system Python environment.
 
 1. Install required system packages using winget:
     ```powershell
-    winget install -e ChrisBagwell.SoX Xiph.FLAC LAME.LAME ring0.MP3val.WF
+    winget install -e ChrisBagwell.SoX Xiph.FLAC LAME.LAME ring0.MP3val.WF Git.Git
     ```
+    Git is needed to install salmon from GitHub. Add `Rclone.Rclone` if you plan to use remote seeding.
 
 2. Fix sox Unicode filename handling issue on Windows:
     ```powershell
@@ -84,6 +85,7 @@ installation from the system Python environment.
     ```bash
     brew install sox flac mp3val curl lame git
     ```
+    Add `rclone` if you plan to use remote seeding.
 
 3. Install `uv`:
     ```bash
@@ -105,32 +107,20 @@ After installing smoked-salmon with any method above, follow these steps:
     ```
     salmon
     Could not find configuration path at ~/.config/smoked-salmon/config.toml.
-    Do you want smoked-salmon to create a default config file at ~/.config/smoked-salmon/config.default.toml? [y/N]: y
+    Do you want smoked-salmon to create a default config file at ~/.config/smoked-salmon/config.toml? [y/N]: y
     ```
+    On Windows the file is created in `%LOCALAPPDATA%\smoked-salmon\`, on macOS in
+    `~/Library/Application Support/smoked-salmon/`.
 
-2. **Copy the default config** to `config.toml`:
-    ```bash
-    # Linux / macOS
-    cp ~/.config/smoked-salmon/config.default.toml ~/.config/smoked-salmon/config.toml
-
-    # Windows (PowerShell)
-    Copy-Item "$env:LOCALAPPDATA\smoked-salmon\config.default.toml" "$env:LOCALAPPDATA\smoked-salmon\config.toml"
-    ```
-
-3. **Edit `config.toml`** with your preferred text editor to add your tracker session cookies,
+2. **Edit `config.toml`** with your preferred text editor to add your tracker session cookies,
    API keys, and configure your preferences. See the [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration) page for all available options.
 
-4. **Initialize the database** (required before first use):
-    ```bash
-    salmon migrate
-    ```
-
-5. **Verify your tracker connection:**
+3. **Verify your tracker connection:**
     ```bash
     salmon checkconf
     ```
 
-6. **Check that all CLI dependencies are installed:**
+4. **Check that all CLI dependencies are installed:**
     ```bash
     salmon health
     ```
@@ -186,9 +176,6 @@ cd ~/.smoked-salmon
 # Install Python dependencies into a virtual environment
 uv sync
 
-# Initialize the database
-uv run salmon migrate
-
 # Verify tracker connections
 uv run salmon checkconf
 ```
@@ -209,8 +196,7 @@ echo "alias salmon='$HOME/.smoked-salmon/.venv/bin/salmon'" >> ~/.zshrc && sourc
 
 When using a manual/development install, you can place a `config.toml` directly in the project
 root directory (e.g. `~/.smoked-salmon/config.toml`). This takes precedence over the user config
-directory and is convenient for development. The standard user config directory is still used for
-the database (`smoked.db`).
+directory and is convenient for development.
 
 ---
 
@@ -220,72 +206,87 @@ A Docker image is published per release on the GitHub Container Registry.
 
 > **Note:** The Docker image is community-maintained. Feedback on Docker-specific issues is appreciated.
 
-### Pull the Latest Image
+### Pull the Image
 
 ```bash
+# Stable release
 docker pull ghcr.io/smokin-salmon/smoked-salmon:latest
+
+# Alpha: built on every push to master (the same code as `uv tool install git+...`)
+docker pull ghcr.io/smokin-salmon/smoked-salmon:alpha
 ```
+
+The container runs one salmon command and exits: there is no long-running container to keep up.
+Since 0.11.0 there is no `web` command either. When `up` reaches spectral review, it starts the
+spectrals web page itself (port `55110` by default) and stops it when you continue. With
+`--network=host` the page is reachable from your browser; set `display_host` under
+`[upload.web_interface]` to the host's address so the printed link works.
+
+> **Upgrading from 0.10.x:** if you kept a container running with `command: web`, stop and remove
+> it. It holds port 55110 and never shows the spectrals of an `up` run ([#426](https://github.com/smokin-salmon/smoked-salmon/issues/426)).
 
 ### Setup Steps
 
 1. **Prepare your config file.** Copy the contents of
-   [`config.default.toml`](https://github.com/smokin-salmon/smoked-salmon/blob/master/data/config.default.toml)
-   to a file on your host (e.g. `/path/to/config/config.toml`) and edit it with your API keys
-   and preferences. See the [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration) page.
+   [`config.default.toml`](https://github.com/smokin-salmon/smoked-salmon/blob/master/src/salmon/data/config.default.toml)
+   to `config.toml` in a directory on your host (e.g. `/path/to/config/config.toml`) and edit it
+   with your API keys and preferences. See the [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration) page.
 
 2. **Check your configuration** by running `checkconf`:
     ```bash
     docker run --rm -it --network=host \
       -v /path/to/your/music:/app/.music \
       -v /path/to/your/config:/root/.config/smoked-salmon/ \
-      -v /path/to/your/data:/root/.local/share/smoked-salmon/ \
       -v /path/to/your/torrents:/app/.torrents \
       ghcr.io/smokin-salmon/smoked-salmon:latest checkconf
     ```
 
-3. **Initialize the database:**
+3. **Upload**, or run any other salmon command, the same way:
     ```bash
     docker run --rm -it --network=host \
-      -v /path/to/your/config:/root/.config/smoked-salmon/ \
-      -v /path/to/your/data:/root/.local/share/smoked-salmon/ \
-      ghcr.io/smokin-salmon/smoked-salmon:latest migrate
-    ```
-
-4. **Start the persistent web container** (for spectral viewing):
-    ```bash
-    docker run -d --name smoked-salmon --network=host \
       -v /path/to/your/music:/app/.music \
       -v /path/to/your/config:/root/.config/smoked-salmon/ \
-      -v /path/to/your/data:/root/.local/share/smoked-salmon/ \
       -v /path/to/your/torrents:/app/.torrents \
-      ghcr.io/smokin-salmon/smoked-salmon:latest web
+      ghcr.io/smokin-salmon/smoked-salmon:latest up "/app/.music/path/to/album" -s WEB
     ```
+    Paths passed to salmon are paths inside the container (`/app/.music/...`).
 
-5. **Run commands inside the container:**
-    ```bash
-    docker exec -it smoked-salmon /bin/sh
-    # Inside the container:
-    salmon up "/path/to/your/music/album" -s WEB
-    ```
+### Shell Alias
 
-### Docker Compose / Portainer
+To avoid repeating the long `docker run` command:
+
+```bash
+alias salmon='docker run --rm -it --network=host \
+  -v /path/to/your/music:/app/.music \
+  -v /path/to/your/config:/root/.config/smoked-salmon/ \
+  -v /path/to/your/torrents:/app/.torrents \
+  -v /path/to/rclone.conf:/root/.config/rclone/rclone.conf \
+  ghcr.io/smokin-salmon/smoked-salmon:latest'
+```
+
+Then `salmon checkconf`, `salmon health` and `salmon up "/app/.music/path/to/album" -s WEB` work
+as with a native install.
+
+### Docker Compose
 
 ```yaml
-version: "3"
 services:
-  smoked-salmon:
+  salmon:
     image: ghcr.io/smokin-salmon/smoked-salmon:latest
-    container_name: smoked-salmon
     network_mode: host
-    restart: unless-stopped
     volumes:
       - /path/to/your/music:/app/.music
       - /path/to/your/config:/root/.config/smoked-salmon/
-      - /path/to/your/data:/root/.local/share/smoked-salmon/
       - /path/to/your/torrents:/app/.torrents
       # Optional: only needed if using rclone for seedbox support
       - /path/to/rclone.conf:/root/.config/rclone/rclone.conf
-    command: web
+```
+
+Run each command on demand:
+
+```bash
+docker compose run --rm salmon checkconf
+docker compose run --rm salmon up "/app/.music/path/to/album" -s WEB
 ```
 
 ### Volume Mapping Reference
@@ -294,9 +295,16 @@ services:
 |----------------|---------|
 | `/app/.music` | Music library / source files |
 | `/root/.config/smoked-salmon/` | Config directory (contains `config.toml`) |
-| `/root/.local/share/smoked-salmon/` | Data directory (contains `smoked.db` database) |
 | `/app/.torrents` | Output directory for generated `.torrent` files |
 | `/root/.config/rclone/rclone.conf` | rclone config file (optional, for seedbox support) |
+
+### Hardlinks in Docker
+
+With `hardlinks = true` (the default), salmon hardlinks the release into `download_directory`
+instead of copying it. A hardlink cannot cross mounts, even two bind mounts of the same host disk,
+so point `download_directory` at a folder **inside the music mount** (e.g.
+`download_directory = "/app/.music/seeding"`) rather than mounting it separately. Otherwise salmon
+falls back to a full copy.
 
 ### Notes on Docker Permissions
 
@@ -311,5 +319,6 @@ may not be accessible. You can work around this by:
 
 ```bash
 docker pull ghcr.io/smokin-salmon/smoked-salmon:latest
-docker restart smoked-salmon
 ```
+
+The next `docker run` / `docker compose run` uses the new image.

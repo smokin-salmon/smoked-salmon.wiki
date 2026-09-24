@@ -9,10 +9,9 @@ The configuration file uses [TOML](https://toml.io/) format.
 
 A `config.toml` placed in the project root directory (for development purposes) will take precedence over the user config directory.
 
-On first run, smoked-salmon will offer to create a `config.default.toml` template in the config directory. Copy it to `config.toml` and edit as needed:
-```bash
-cp ~/.config/smoked-salmon/config.default.toml ~/.config/smoked-salmon/config.toml
-```
+On first run, smoked-salmon offers to create `config.toml` from the default template; edit it as
+needed. `salmon checkconf --reset` replaces your config with the default template, after backing
+up the current one.
 
 Use `salmon checkconf` to verify tracker connections after editing your config.
 Use `salmon health` to check that all required CLI dependencies are installed.
@@ -35,17 +34,43 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `image_uploader` | String | `"ptpimg"` | Default host for general image uploads. Options: `ptpimg`, `ptscreens`, `oeimg`, `catbox`, `imgbb`, `imgbox`. |
-| `cover_uploader` | String | `"ptpimg"` | Host for cover image uploads. Same options as above. |
-| `specs_uploader` | String | `"ptpimg"` | Host for spectral image uploads. Same options as above. |
-| `ptpimg_key` | String | Required for ptpimg | PTPImg API key. Log into ptpimg, open Developer Tools → Elements tab, and search for `api_key`. |
+| `image_uploader` | String | `"catbox"` | Default host for general image uploads. Options: `catbox`, `imgbox`, `imgbb`, `ptscreens`, `oeimg`, `ra`. |
+| `cover_uploader` | String | `"catbox"` | Host for cover image uploads. Same options as above. Can be overridden per tracker, see below. |
+| `specs_uploader` | String | `"catbox"` | Host for spectral image uploads. Same options as above, except `ra`. |
 | `ptscreens_key` | String | Required for ptscreens | PTScreens API key. Log into ptscreens → Settings → API. |
 | `oeimg_key` | String | Required for oeimg | OEImg API key. Log into oeimg → Settings → API. |
 | `imgbb_key` | String | Required for imgbb | ImgBB API key. Log into imgbb → About → API. |
+| `ra_key` | String | Required for ra | Ra API key. Log into Ra → Settings → API keys. |
+| `default_spectral_ids` | String | `null` | Default answer to "What spectral IDs would you like to upload?": `"*"` all, `"+"` a random selection, `"0"` none. Unset: salmon picks a default from context. |
 | `remove_auto_downloaded_cover_image` | Boolean | `false` | Remove cover images that were automatically downloaded into the source folder during the upload process. |
 | `auto_compress_cover` | Boolean | `false` | Automatically compress cover images (including embedded covers in audio files) before uploading. |
 
-> **Note:** `catbox` and `imgbox` do not require an API key.
+> **Notes:**
+> - `catbox` and `imgbox` do not require an API key.
+> - **ptpimg** has shut down and was removed in 0.11.0. A config still set to `ptpimg` stops at startup with a message asking you to choose another host.
+> - **Ra** ([thesungod.xyz](https://thesungod.xyz)) is invite-only, but the images it hosts are public, so they display on every tracker. Its owner asks that it not be used for spectrals, so `specs_uploader = "ra"` is refused.
+
+### Per-Tracker Cover Host `[image.red]`, `[image.ops]`, `[image.dic]`
+
+Optional. Each section sets the `cover_uploader` for uploads to that tracker; trackers without a
+section use `cover_uploader` from `[image]`. When several trackers share a host, the cover is
+uploaded once and reused.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `cover_uploader` | String | `null` | Cover host for this tracker. Same options as `[image]`, plus `red`. |
+
+`red` is RED's own image host. Its images only display on RED and OPS, so it is only accepted under
+`[image.red]` or `[image.ops]`, never in `[image]` (which also keeps spectrals off it, as RED's
+rules require). It authenticates with `[tracker.red] api_key`, which must be set.
+
+```toml
+[image]
+cover_uploader = "catbox"
+
+[image.red]
+cover_uploader = "red"
+```
 
 ---
 
@@ -65,6 +90,9 @@ Remove or comment out this entire section to disable Tidal as a metadata source.
 | `client_secret` | String | **Required** | Client secret of your Tidal developer app. See instructions below. |
 | `regions` | List[String] | `["de", "nz", "us", "gb"]` | Tidal storefront regions to search for metadata. |
 
+The old `token` setting no longer works (Tidal retired that API); salmon tells you to switch if it
+finds one.
+
 ### Qobuz `[metadata.qobuz]`
 
 Remove or comment out this entire section to disable Qobuz as a metadata source.
@@ -83,6 +111,17 @@ This section is optional. Remove or comment it out to use the default storefront
 |--------|------|---------|-------------|
 | `storefronts` | List[String] | `["us:en-US", "jp:ja", "cn:zh-Hans-CN"]` | Apple Music storefronts to search. Format is `"storefront:language"`, e.g. `"us:en-US"`, `"jp:ja"`, `"cn:zh-Hans-CN"`. All storefronts are searched in parallel; results are interleaved by relevance rank. |
 
+### Beatport `[metadata.beatport]`
+
+Optional. With a Beatport account, salmon uses Beatport's API instead of scraping its pages.
+Remove the section to disable it. After the first login, salmon keeps its Beatport tokens in
+`beatport_auth.json` next to `config.toml`.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `username` | String | `null` | Beatport account username. |
+| `password` | String | `null` | Beatport account password. |
+
 ---
 
 ## Tracker Settings `[tracker]`
@@ -98,8 +137,8 @@ Remove a tracker's section entirely to disable it.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. |
-| `api_key` | String | `null` | API key with uploading privileges (optional; reserved for future use). |
+| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. |
+| `api_key` | String | `null` | Tracker API key, with upload privileges. When set, API requests and uploads use it instead of the session cookie. The cookie is still needed for site pages (log checks, and RED uploads with a log, which go through the upload page). Required for the `red` image host. DIC does not support API keys. |
 | `dottorrents_dir` | Path | `null` | Tracker-specific `.torrent` output directory. Overrides the global `dottorrents_dir` for this tracker only. |
 
 **Supported trackers:**
@@ -128,6 +167,9 @@ Multiple seedbox entries can be defined as a TOML array of tables (using `[[seed
 | `torrent_client` | String | `""` | Torrent client connection URL in libtc format (see below). |
 | `label` | String | `""` | Category/label applied to torrents in the download client. |
 | `add_paused` | Boolean | `false` | If `true`, torrents are added to the client in paused state. |
+
+`salmon checkconf --seedbox` logs in to each torrent client and lists each rclone remote
+(`rclone lsd <remote>:`), so it catches wrong credentials and broken remotes, not only typos.
 
 ### Torrent Client URL Formats
 
@@ -172,7 +214,7 @@ add_paused = false
 | `debug_tracker_connection` | Boolean | `false` | Print full HTTP responses from tracker connections (useful for diagnosing login/API issues). |
 | `update_notification` | Boolean | `true` | Check GitHub for a newer version of smoked-salmon on each run and notify if one is available. |
 | `update_notification_verbose` | Boolean | `true` | When an update is available, display the changelog between your local version and the latest release. |
-| `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** |
+| `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. |
 | `upload_to_seedbox` | Boolean | `true` | Transfer files and inject torrents to configured seedboxes after a successful upload. |
 
 ---
@@ -242,7 +284,6 @@ add_paused = false
 | `empty_track_comment_tag` | Boolean | `true` | Clear the per-track `comment` tag before upload. |
 | `icons_in_descriptions` | Boolean | `true` | Include source-specific icons in the release description (e.g. Bandcamp, Qobuz logos). |
 | `fullwidth_replacements` | Boolean | `false` | Replace OS-reserved characters with their Unicode fullwidth equivalents (e.g. `:` → `：`) in descriptions and file names, instead of using `blacklisted_substitution`. |
-| `lma_comment_in_t_desc` | Boolean | `false` | *(Moved to `[upload.compression]`)* Include the full Lossy Master Approval report text in the release description. |
 
 ---
 
@@ -270,13 +311,35 @@ add_paused = false
 
 ## Web Interface Settings `[upload.web_interface]`
 
+The spectrals web page is started by `up` when it reaches spectral review (unless
+`native_spectrals_viewer` is on), and stopped when you continue. There is no separate `web`
+command since 0.11.0.
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `host` | String | `"127.0.0.1"` | Host address the web server binds to. Use `"0.0.0.0"` to allow external access. |
-| `port` | Integer | `55110` | Port for the salmon web interface. Must be between 1 and 65535. |
+| `host` | String | `"0.0.0.0"` | Address the web server binds to. Use `"127.0.0.1"` to only allow access from the same machine. |
+| `port` | Integer | `55110` | Port for the spectrals page. Must be between 1 and 65535. |
+| `display_host` | String | `"localhost"` | Host used in the printed link (`http://<display_host>:<port>/spectrals`). Set it to the server's address when salmon runs on another machine or in Docker, or to `""` to use `host`. |
 | `static_root_url` | String | `"/static"` | URL prefix for static assets. Change when using a custom nginx reverse proxy location block. |
 
-The spectral viewer is accessible at `http://localhost:55110/spectrals` by default.
+---
+
+## AI Metadata Review `[upload.ai_review]`
+
+Optional. After salmon combines the metadata sources, an OpenAI-compatible model reviews the result
+and suggests corrections, which you can accept or reject. `up --skip-initial-review` skips the manual
+review before the AI one, and `up --apply-ai-suggestions` applies its suggestions automatically.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `enabled` | Boolean | `false` | Turn AI review on. |
+| `api_key` | String | `null` | API key; required when `enabled` is `true`. |
+| `base_url` | String | `null` | API base URL, for an OpenAI-compatible provider (default: OpenAI). |
+| `model` | String | `"gpt-5.4-2026-03-05"` | Model to use. |
+| `reasoning_effort` | String | `"medium"` | `"low"`, `"medium"`, `"high"` or `"xhigh"`. |
+| `use_web_search` | Boolean | `true` | Let the model search the web to check the metadata. |
+| `timeout_seconds` | Integer (5–1800) | `45` | Request timeout. Raise it for high reasoning effort with web search. |
+| `background` | Boolean | `false` | Run the request in background mode and poll for the result. |
 
 ---
 
