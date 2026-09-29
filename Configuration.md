@@ -26,7 +26,7 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 | `dottorrents_dir` | Path | **Required** | Directory where `.torrent` files are saved after upload. Can be a watch folder for your torrent client. |
 | `hardlinks` | Boolean | `true` | Use hardlinks instead of file copies when moving files to `download_directory`. Requires source and destination to be on the same filesystem volume. Set to `false` to use standard copies. |
 | `tmp_dir` | Path | `null` | If set, spectrals are generated in this directory instead of inside the album folder. Useful for generating spectrals on a fast SSD. |
-| `clean_tmp_dir` | Boolean | `false` | If `true`, all files inside `tmp_dir` are deleted at startup. Only has effect when `tmp_dir` is set. **Use with caution** — all contents of `tmp_dir` will be removed. |
+| `clean_tmp_dir` | Boolean | `false` | If `true`, all files inside `tmp_dir` are deleted at startup. Only has effect when `tmp_dir` is set. **Use with caution**: all contents of `tmp_dir` will be removed. |
 
 ---
 
@@ -42,11 +42,13 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 | `imgbb_key` | String | Required for imgbb | ImgBB API key. Log into imgbb → About → API. |
 | `ra_key` | String | Required for ra | Ra API key. Log into Ra → Settings → API keys. |
 | `default_spectral_ids` | String | `null` | Default answer to "What spectral IDs would you like to upload?": `"*"` all, `"+"` a random selection, `"0"` none. Unset: salmon picks a default from context. |
-| `remove_auto_downloaded_cover_image` | Boolean | `false` | Remove cover images that were automatically downloaded into the source folder during the upload process. |
-| `auto_compress_cover` | Boolean | `false` | Automatically compress cover images (including embedded covers in audio files) before uploading. |
+| `remove_auto_downloaded_cover_image` | Boolean | `false` | Remove the cover file salmon added to the folder (downloaded from the metadata source, or taken from the FLACs' embedded front cover when there was nothing to download) once it is uploaded. Scene uploads always remove it. |
+| `auto_compress_cover` | Boolean | `false` | Embed the folder's cover into FLACs that have no picture, shrunk to a JPEG under RED's 1 MiB limit when it is too big (transparency becomes white). Not for scene releases. |
+| `strip_oversized_pictures` | Boolean | `true` | Before an upload, remove the embedded pictures from FLACs whose pictures plus padding exceed RED's 1 MiB limit, keeping 8 KiB of padding and saving the front cover as `cover.jpg`/`cover.png` if the folder has no cover file. The audio is not changed and scene releases are never touched. `false` only lists the files. Since 0.14.0. |
 
 > **Notes:**
 > - `catbox` and `imgbox` do not require an API key.
+> - When the folder has no cover file and the metadata source has none (or the download fails), salmon uses the front cover embedded in the FLACs (since 0.14.0).
 > - **ptpimg** has shut down and was removed in 0.11.0. A config still set to `ptpimg` stops at startup with a message asking you to choose another host.
 > - **Ra** ([thesungod.xyz](https://thesungod.xyz)) is invite-only, but the images it hosts are public, so they display on every tracker. Its owner asks that it not be used for spectrals, so `specs_uploader = "ra"` is refused.
 
@@ -158,12 +160,12 @@ Multiple seedbox entries can be defined as a TOML array of tables (using `[[seed
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `name` | String | `""` | Descriptive name for this seedbox entry (used in log output). |
-| `enabled` | Boolean | `false` | Whether this seedbox entry is active. |
+| `enabled` | Boolean | `true` | `false` skips this seedbox entry. Before 0.13.0 the setting was ignored. |
 | `url` | String | `""` | For `rclone` type: the rclone remote name (as shown by `rclone listremotes`). For `local` type: not used. |
-| `type` | String | `"local"` | Seedbox type: `"local"` (direct filesystem access) or `"rclone"` (transfer via rclone). |
+| `type` | String | `"local"` | `"local"`: salmon copies nothing, the client reads the files where salmon left them. `"rclone"`: salmon copies the release to the remote with rclone, then adds the torrent. If the copy fails, the torrent is not added to that client. |
 | `directory` | String | `""` | Destination directory path when adding a torrent to the download client. |
 | `flac_only` | Boolean | `false` | If `true`, only FLAC uploads are sent to this seedbox; transcoded MP3 formats are skipped. |
-| `extra_args` | List[String] | `[]` | Extra arguments passed directly to the `rclone copy` command. Example: `["--checksum", "-P", "--sftp-path-override", "@/volume3"]`. |
+| `extra_args` | List[String] | `[]` | Extra arguments passed directly to the `rclone copy` command. Example: `["--checksum", "-P", "--sftp-path-override", "@/volume3"]`. Values that may be secrets are shown as `[REDACTED]` in salmon's output. |
 | `torrent_client` | String | `""` | Torrent client connection URL in libtc format (see below). |
 | `label` | String | `""` | Category/label applied to torrents in the download client. |
 | `add_paused` | Boolean | `false` | If `true`, torrents are added to the client in paused state. |
@@ -208,14 +210,16 @@ add_paused = false
 | `native_spectrals_viewer` | Boolean | `false` | Use `feh` (Linux) to view spectrals natively instead of the built-in web interface. |
 | `feh_fullscreen` | Boolean | `true` | Open `feh` in fullscreen mode when viewing spectrals. |
 | `prompt_puddletag` | Boolean | `false` | Prompt to open files in PuddleTag for manual tag editing during upload. |
-| `log_dupe_tolerance` | Float (0.0–1.0) | `0.5` | Similarity threshold for flagging possible log-based duplicate uploads. |
+| `log_dupe_tolerance` | Float (0.0–1.0) | `0.5` | Similarity threshold for flagging a recent upload from the site log as a possible duplicate. The titles must also share a word, so a shared artist alone is not enough. |
 | `windows_use_recycle_bin` | Boolean | `true` | On Windows, send deleted files to the Recycle Bin instead of permanent deletion. |
 | `multi_tracker_upload` | Boolean | `true` | After completing an upload to one tracker, offer to upload to other configured trackers as well. |
-| `debug_tracker_connection` | Boolean | `false` | Print full HTTP responses from tracker connections (useful for diagnosing login/API issues). |
+| `debug_tracker_connection` | Boolean | `false` | Print full HTTP requests and responses from tracker connections (useful for diagnosing login/API issues). Your session cookie, API key, authkey and passkey are shown as `[REDACTED]`. |
 | `update_notification` | Boolean | `true` | Check GitHub for a newer version of smoked-salmon on each run and notify if one is available. |
 | `update_notification_verbose` | Boolean | `true` | When an update is available, display the changelog between your local version and the latest release. |
 | `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. |
+| `mqa_check_all_tracks` | Boolean | `true` | Check every FLAC file for an MQA marker before uploading. `false` checks only the first file: faster, but MQA on another track is missed. `--skip-mqa` skips the check. Since 0.14.0 (before, only the first file was checked). |
 | `upload_to_seedbox` | Boolean | `true` | Transfer files and inject torrents to configured seedboxes after a successful upload. |
+| `torrent_name_normalization` | String | `""` | Normalize file names in generated .torrent files to `"NFC"` or `"NFD"`. Use it if you tag on macOS (NFD names) and seed from Linux (NFC), or the reverse. `""` leaves names as they are on disk. |
 
 ---
 
@@ -235,7 +239,8 @@ add_paused = false
 |--------|------|---------|-------------|
 | `folder_template` | String | `"{artists} - {title} ({year}) [{source} {format}]"` | Template for the output folder name. See [Template Keys](#template-keys) below. |
 | `file_template` | String | `"{tracknumber}. {artist} - {title}"` | Template for individual audio file names. See [Template Keys](#template-keys) below. |
-| `remove_source_dir` | Boolean | `false` | Delete the original source directory after copying files to `download_directory`. |
+| `remove_source_dir` | Boolean | `false` | Delete the original source directory after copying files to `download_directory`. Never applies to the folder given to `--skip-flac-upload`, which salmon does not change. |
+| `split_multi_disc_into_folders` | Boolean | `true` | Multi-disc releases: `true` puts each disc's tracks in its own folder (`CD01`, `CD02`; `LP01` for vinyl, `Part01` otherwise). `false` keeps every track in the release folder, numbered `<disc>.<track>` (`1.01`, `2.01`) through `{tracknumber}`, and adds the disc number to the other files moved out of a disc folder (`rip.2.log`). |
 | `no_artist_in_filename_if_only_one_album_artist` | Boolean | `true` | When all tracks share the same album artist, use `one_album_artist_file_template` instead of `file_template`. |
 | `one_album_artist_file_template` | String | `"{tracknumber}. {title}"` | Alternative file name template used when all tracks share a single album artist. |
 | `lowercase_cover` | Boolean | `true` | Rename `Cover.jpg` / `Cover.png` to `cover.jpg` / `cover.png`. |
@@ -255,9 +260,9 @@ add_paused = false
 | `{artists}` | Compiled main artist string (respects `various_artist_threshold`) |
 | `{title}` | Album title |
 | `{year}` | Release year |
-| `{edition_title}` | Edition title (e.g. "Deluxe Edition", "Remastered") — omitted if empty |
-| `{label}` | Record label — omitted if empty |
-| `{catno}` | Catalog number — omitted if empty |
+| `{edition_title}` | Edition title (e.g. "Deluxe Edition", "Remastered"), omitted if empty |
+| `{label}` | Record label, omitted if empty |
+| `{catno}` | Catalog number, omitted if empty |
 | `{rls_type}` | Release type (e.g. "Album", "EP", "Single") |
 | `{source}` | Media source (e.g. "WEB", "CD", "Vinyl") |
 | `{format}` | Audio format string (e.g. "FLAC", "24bit FLAC", "MP3 V0", "MP3 320") |
@@ -266,10 +271,10 @@ add_paused = false
 
 | Key | Description |
 |-----|-------------|
-| `{tracknumber}` | Track number (zero-padded to 2 digits) |
+| `{tracknumber}` | Track number, zero-padded to 2 digits (3 for 100 tracks or more). With `split_multi_disc_into_folders = false`, `<disc>.<track>` (`1.01`, `2.01`). |
 | `{artist}` | Track artist string |
 | `{title}` | Track title |
-| `{isrc}` | ISRC code — omitted if empty |
+| `{isrc}` | ISRC code, omitted if empty |
 
 ---
 
@@ -283,6 +288,7 @@ add_paused = false
 | `review_as_comment_tag` | Boolean | `true` | Write the album review/comment into the `comment` tag of each audio file. |
 | `empty_track_comment_tag` | Boolean | `true` | Clear the per-track `comment` tag before upload. |
 | `icons_in_descriptions` | Boolean | `true` | Include source-specific icons in the release description (e.g. Bandcamp, Qobuz logos). |
+| `artist_tags_in_tracklist` | Boolean | `false` | Wrap artist names in `[artist][/artist]` BBCode in the group description's tracklist. |
 | `fullwidth_replacements` | Boolean | `false` | Replace OS-reserved characters with their Unicode fullwidth equivalents (e.g. `:` → `：`) in descriptions and file names, instead of using `blacklisted_substitution`. |
 
 ---
@@ -340,6 +346,47 @@ review before the AI one, and `up --apply-ai-suggestions` applies its suggestion
 | `use_web_search` | Boolean | `true` | Let the model search the web to check the metadata. |
 | `timeout_seconds` | Integer (5–1800) | `45` | Request timeout. Raise it for high reasoning effort with web search. |
 | `background` | Boolean | `false` | Run the request in background mode and poll for the result. |
+
+---
+
+## Proxy `[proxy]`
+
+Optional. Send requests through a proxy, for every service or only for some. Without a `[proxy]`
+section, or with an empty one, salmon connects directly.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `url` | String | `null` | Proxy for every service below that has no setting of its own. |
+
+`[proxy.services]` takes one key per service, which overrides `url` for that service; an empty
+string (`""`) connects it directly:
+
+- Trackers: `red`, `ops`, `dic`
+- Metadata sources: `qobuz`, `tidal`, `bandcamp`, `deezer`, `beatport`, `discogs`, `apple_music`
+- Image hosts: `catbox`, `imgbb`, `oeimg`, `ptscreens`, `ra` (the `red` image host uses the `red` tracker setting)
+
+Format: `scheme://[user:password@]host:port`, with scheme `http`, `socks4`, `socks4a`, `socks5` or
+`socks5h`. Percent-encode special characters in the user and password (`@` is `%40`, `/` is `%2F`).
+The proxy resolves the site names, so `socks4` works as `socks4a` and `socks5` as `socks5h`. An
+`http` proxy carries HTTPS through CONNECT; a proxy reached over TLS itself (`https://`) is not supported.
+
+Not proxied: the imgbox image host, MusicBrainz, cover image downloads, the AI review, torrent
+clients and seedboxes, and the check for a new salmon version.
+
+```toml
+# Everything through one proxy, except Bandcamp
+[proxy]
+url = "socks5://user:password@host:port"
+
+[proxy.services]
+bandcamp = ""
+```
+
+```toml
+# Only Qobuz through a proxy
+[proxy.services]
+qobuz = "http://host:port"
+```
 
 ---
 
