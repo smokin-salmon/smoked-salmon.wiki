@@ -9,6 +9,8 @@ The configuration file uses [TOML](https://toml.io/) format.
 
 A `config.toml` placed in the project root directory (for development purposes) will take precedence over the user config directory.
 
+When the `SALMON_CONFIG_DIR` environment variable is set and `$SALMON_CONFIG_DIR/config.toml` exists, salmon uses that file. The Docker image sets it to `/config` (since 0.15.0).
+
 On first run, smoked-salmon offers to create `config.toml` from the default template; edit it as
 needed. `salmon checkconf --reset` replaces your config with the default template, after backing
 up the current one.
@@ -25,6 +27,7 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 | `download_directory` | Path | **Required** | Directory where files are copied/hardlinked after upload. Usually the seeding folder for your torrent client. |
 | `dottorrents_dir` | Path | **Required** | Directory where `.torrent` files are saved after upload. Can be a watch folder for your torrent client. |
 | `hardlinks` | Boolean | `true` | Use hardlinks instead of file copies when moving files to `download_directory`. Requires source and destination to be on the same filesystem volume. Set to `false` to use standard copies. |
+| `library_dirs` | List[Path] | `[]` | Curated music folders salmon must never change or delete (e.g. your library). An album inside one is copied (a real copy, never a hardlink) into `download_directory` before anything touches it, and the upload uses the copy. Each entry must exist, must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, and must not be inside `download_directory` or `tmp_dir`. Since 0.15.0. |
 | `tmp_dir` | Path | `null` | If set, spectrals are generated in this directory instead of inside the album folder. Useful for generating spectrals on a fast SSD. |
 | `clean_tmp_dir` | Boolean | `false` | If `true`, all files inside `tmp_dir` are deleted at startup. Only has effect when `tmp_dir` is set. **Use with caution**: all contents of `tmp_dir` will be removed. |
 
@@ -36,7 +39,7 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 |--------|------|---------|-------------|
 | `image_uploader` | String | `"catbox"` | Default host for general image uploads. Options: `catbox`, `imgbox`, `imgbb`, `ptscreens`, `oeimg`, `ra`. |
 | `cover_uploader` | String | `"catbox"` | Host for cover image uploads. Same options as above. Can be overridden per tracker, see below. |
-| `specs_uploader` | String | `"catbox"` | Host for spectral image uploads. Same options as above, except `ra`. |
+| `specs_uploader` | String | `"catbox"` | Host for spectral image uploads. Same options as above, except `ra`. Can be overridden per tracker, see below. |
 | `ptscreens_key` | String | Required for ptscreens | PTScreens API key. Log into ptscreens → Settings → API. |
 | `oeimg_key` | String | Required for oeimg | OEImg API key. Log into oeimg → Settings → API. |
 | `imgbb_key` | String | Required for imgbb | ImgBB API key. Log into imgbb → About → API. |
@@ -52,19 +55,21 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 > - **ptpimg** has shut down and was removed in 0.11.0. A config still set to `ptpimg` stops at startup with a message asking you to choose another host.
 > - **Ra** ([thesungod.xyz](https://thesungod.xyz)) is invite-only, but the images it hosts are public, so they display on every tracker. Its owner asks that it not be used for spectrals, so `specs_uploader = "ra"` is refused.
 
-### Per-Tracker Cover Host `[image.red]`, `[image.ops]`, `[image.dic]`
+### Per-Tracker Image Hosts `[image.red]`, `[image.ops]`, `[image.dic]`
 
-Optional. Each section sets the `cover_uploader` for uploads to that tracker; trackers without a
-section use `cover_uploader` from `[image]`. When several trackers share a host, the cover is
-uploaded once and reused.
+Optional. Each setting in these sections overrides the `[image]` setting of the same name, for
+uploads to that tracker only; unset ones use `[image]`. When several trackers share a host, the
+image is uploaded once and reused.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `cover_uploader` | String | `null` | Cover host for this tracker. Same options as `[image]`, plus `red`. |
+| `specs_uploader` | String | `null` | Host for the spectrals in this tracker's description and lossy master reports. Same options as `[image]` `specs_uploader`. Since 0.15.0. |
+| `image_uploader` | String | `null` | Host for description images for this tracker. `salmon up` uploads none yet; for now it is the default host of `salmon images up -t <tracker>`. Since 0.15.0. |
 
 `red` is RED's own image host. Its images only display on RED and OPS, so it is only accepted under
-`[image.red]` or `[image.ops]`, never in `[image]` (which also keeps spectrals off it, as RED's
-rules require). It authenticates with `[tracker.red] api_key`, which must be set.
+`[image.red]` or `[image.ops]`, never in `[image]`, and never for spectrals. It authenticates with
+`[tracker.red] api_key`, which must be set.
 
 ```toml
 [image]
@@ -72,6 +77,9 @@ cover_uploader = "catbox"
 
 [image.red]
 cover_uploader = "red"
+
+[image.dic]
+specs_uploader = "imgbox"
 ```
 
 ---
@@ -97,12 +105,12 @@ finds one.
 
 ### Qobuz `[metadata.qobuz]`
 
-Remove or comment out this entire section to disable Qobuz as a metadata source.
+Qobuz metadata works without an account: salmon reads the public album page (since 0.15.0). Set both `app_id` and `user_auth_token` to use the Qobuz API instead (faster, and needed for Qobuz search).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `app_id` | String | **Required** | Qobuz application ID. See instructions below. |
-| `user_auth_token` | String | **Required** | Qobuz user authentication token. See instructions below. |
+| `app_id` | String | `null` | Qobuz application ID. See instructions below. |
+| `user_auth_token` | String | `null` | Qobuz user authentication token. See instructions below. |
 | `no_genres_from_qobuz` | Boolean | `false` | Set to `true` to ignore genres returned by Qobuz. Useful when Qobuz returns non-English genre names. |
 
 ### Apple Music `[metadata.apple_music]`
@@ -140,7 +148,7 @@ Remove a tracker's section entirely to disable it.
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. |
-| `api_key` | String | `null` | Tracker API key, with upload privileges. When set, API requests and uploads use it instead of the session cookie. The cookie is still needed for site pages (log checks, and RED uploads with a log, which go through the upload page). Required for the `red` image host. DIC does not support API keys. |
+| `api_key` | String | `null` | Tracker API key, with upload privileges. When set, API requests and uploads use it instead of the session cookie. The cookie is still needed for site pages (log checks, and RED uploads with a log, which go through the upload page). Required for the `red` image host. Cross-upload downloads the source `.torrent` through the API when it is set. DIC takes no API keys: since 0.15.0 `[tracker.dic] api_key` is ignored with a warning, and DIC uses the session cookie. |
 | `dottorrents_dir` | Path | `null` | Tracker-specific `.torrent` output directory. Overrides the global `dottorrents_dir` for this tracker only. |
 
 **Supported trackers:**
@@ -164,6 +172,7 @@ Multiple seedbox entries can be defined as a TOML array of tables (using `[[seed
 | `url` | String | `""` | For `rclone` type: the rclone remote name (as shown by `rclone listremotes`). For `local` type: not used. |
 | `type` | String | `"local"` | `"local"`: salmon copies nothing, the client reads the files where salmon left them. `"rclone"`: salmon copies the release to the remote with rclone, then adds the torrent. If the copy fails, the torrent is not added to that client. |
 | `directory` | String | `""` | Destination directory path when adding a torrent to the download client. |
+| `trackers` | List[String] | `[]` | Trackers whose uploads go to this seedbox, e.g. `["RED"]`. Empty sends every tracker's uploads here. Since 0.15.0. |
 | `flac_only` | Boolean | `false` | If `true`, only FLAC uploads are sent to this seedbox; transcoded MP3 formats are skipped. |
 | `extra_args` | List[String] | `[]` | Extra arguments passed directly to the `rclone copy` command. Example: `["--checksum", "-P", "--sftp-path-override", "@/volume3"]`. Values that may be secrets are shown as `[REDACTED]` in salmon's output. |
 | `torrent_client` | String | `""` | Torrent client connection URL in libtc format (see below). |
@@ -212,11 +221,11 @@ add_paused = false
 | `prompt_puddletag` | Boolean | `false` | Prompt to open files in PuddleTag for manual tag editing during upload. |
 | `log_dupe_tolerance` | Float (0.0–1.0) | `0.5` | Similarity threshold for flagging a recent upload from the site log as a possible duplicate. The titles must also share a word, so a shared artist alone is not enough. |
 | `windows_use_recycle_bin` | Boolean | `true` | On Windows, send deleted files to the Recycle Bin instead of permanent deletion. |
-| `multi_tracker_upload` | Boolean | `true` | After completing an upload to one tracker, offer to upload to other configured trackers as well. |
+| `multi_tracker_upload` | Boolean | `true` | After completing an upload to one tracker, offer to upload to other configured trackers as well. Trackers named with `salmon up -t RED,OPS` are each uploaded to, in that order and without asking, whatever this says. |
 | `debug_tracker_connection` | Boolean | `false` | Print full HTTP requests and responses from tracker connections (useful for diagnosing login/API issues). Your session cookie, API key, authkey and passkey are shown as `[REDACTED]`. |
 | `update_notification` | Boolean | `true` | Check GitHub for a newer version of smoked-salmon on each run and notify if one is available. |
 | `update_notification_verbose` | Boolean | `true` | When an update is available, display the changelog between your local version and the latest release. |
-| `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. |
+| `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. It never bypasses the Do-Not-Upload lists or OPS's refusal of 16-bit files above 48 kHz, and the lossy-master question is still asked when the frequency analysis finds a lossy encoder's marks. |
 | `mqa_check_all_tracks` | Boolean | `true` | Check every FLAC file for an MQA marker before uploading. `false` checks only the first file: faster, but MQA on another track is missed. `--skip-mqa` skips the check. Since 0.14.0 (before, only the first file was checked). |
 | `upload_to_seedbox` | Boolean | `true` | Transfer files and inject torrents to configured seedboxes after a successful upload. |
 | `torrent_name_normalization` | String | `""` | Normalize file names in generated .torrent files to `"NFC"` or `"NFD"`. Use it if you tag on macOS (NFD names) and seed from Linux (NFC), or the reverse. `""` leaves names as they are on disk. |
@@ -266,6 +275,7 @@ add_paused = false
 | `{rls_type}` | Release type (e.g. "Album", "EP", "Single") |
 | `{source}` | Media source (e.g. "WEB", "CD", "Vinyl") |
 | `{format}` | Audio format string (e.g. "FLAC", "24bit FLAC", "MP3 V0", "MP3 320") |
+| `{resolution}` | `24-96`, `16-48` and so on for lossless files that are not 16bit/44.1kHz; blank for lossy files, 16/44.1, and releases with mixed bit depths or sample rates. Pair it with `{source}` rather than `{format}`, which already says `24bit FLAC`: e.g. `[{source} FLAC {resolution}]`. Since 0.15.0. |
 
 **File template** (`file_template`) supports these keys:
 
@@ -298,7 +308,7 @@ add_paused = false
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `flac_compression_level` | Integer (0–8) | `8` | FLAC encoder compression level. Higher values produce smaller files but take longer to encode. |
-| `compress_spectrals` | Boolean | `true` | Compress spectral PNG images using `pyoxipng` before uploading. |
+| `compress_spectrals` | Boolean | `true` | Compress spectral PNG images with oxipng before uploading: `pyoxipng`, or the `oxipng` program when `pyoxipng` is not installed. On Python 3.14, which `pyoxipng` does not support, spectrals are uploaded uncompressed unless the `oxipng` program is on your PATH (see [Installation](https://github.com/smokin-salmon/smoked-salmon/wiki/Installation)). |
 | `lma_comment_in_t_desc` | Boolean | `false` | Include the full Lossy Master Approval report text in the release description. |
 | `use_upc_as_catno` | Boolean | `true` | Use the UPC/EAN barcode as the catalog number when no catalog number is found in metadata. |
 
@@ -404,7 +414,7 @@ qobuz = "http://host:port"
    - `X-User-Auth-Token` → this is your `user_auth_token`
 7. Copy these values into `[metadata.qobuz]` in your `config.toml`.
 
-Removing both `app_id` and `user_auth_token` (or the entire `[metadata.qobuz]` section) disables Qobuz metadata.
+Without `app_id` and `user_auth_token`, salmon reads Qobuz's public album pages instead, and Qobuz search is not available.
 
 ### Tidal `client_id` and `client_secret`
 

@@ -17,6 +17,7 @@ The following command-line tools must be available in your `PATH`:
 | `rclone` | Remote file transfer for seedbox support | ⚪ Optional |
 | `puddletag` | Manual tag editing (Linux GUI) | ⚪ Optional |
 | `feh` | Native spectral image viewer (Linux) | ⚪ Optional |
+| `oxipng` | Spectral compression on Python 3.14 (see below) | ⚪ Optional |
 
 Run `salmon health` after installation to verify all required tools are detected.
 
@@ -29,12 +30,19 @@ These steps use [`uv`](https://github.com/astral-sh/uv) to install smoked-salmon
 `pip` is **not recommended** because `uv` and `pipx` manage Python versions and isolate the
 installation from the system Python environment.
 
+> **Python 3.14:** if smoked-salmon runs on Python 3.14 (uv may pick it on a fresh install), spectral
+> images are uploaded uncompressed, because `pyoxipng` is not available for it. To have them
+> compressed, install with `uv tool install --python 3.13 git+https://github.com/smokin-salmon/smoked-salmon`
+> instead, or install the `oxipng` program (winget, scoop, brew, apt, or its
+> [GitHub releases](https://github.com/oxipng/oxipng/releases)), which salmon uses when it finds it.
+
 ### Linux
 
 1. Install system packages:
     ```bash
-    sudo apt install sox flac mp3val curl lame git
+    sudo apt install sox libsox-fmt-mp3 flac mp3val curl lame git
     ```
+    Debian and Ubuntu's `sox` package reads MP3 files only when `libsox-fmt-mp3` is also installed.
 
 2. Install `uv`:
     ```bash
@@ -48,11 +56,14 @@ installation from the system Python environment.
 
 ### Windows
 
+Run these commands in **PowerShell** (Start menu, "Windows PowerShell"), not in Command Prompt (`cmd`). They fail in Command Prompt.
+
 1. Install required system packages using winget:
     ```powershell
     winget install -e ChrisBagwell.SoX Xiph.FLAC LAME.LAME ring0.MP3val.WF Git.Git
     ```
     Git is needed to install salmon from GitHub. Add `Rclone.Rclone` if you plan to use remote seeding.
+    Then close PowerShell and open a new window, so it finds the new programs.
 
 2. Fix sox Unicode filename handling issue on Windows:
     ```powershell
@@ -68,11 +79,14 @@ installation from the system Python environment.
     ```powershell
     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
     ```
+    Then close PowerShell and open a new window, so it finds `uv`.
 
 4. Install smoked-salmon from GitHub:
     ```powershell
     uv tool install git+https://github.com/smokin-salmon/smoked-salmon
     ```
+    smoked-salmon has no window or Start menu entry: you type `salmon` in PowerShell (see Initial Setup below).
+    If PowerShell says `salmon` is not recognized, run `uv tool update-shell`, then open a new PowerShell window.
 
 ### macOS
 
@@ -101,7 +115,7 @@ installation from the system Python environment.
 
 ## Initial Setup
 
-After installing smoked-salmon with any method above, follow these steps:
+smoked-salmon is a command-line program: run every `salmon` command in a terminal (PowerShell on Windows). After installing it with any method above, follow these steps:
 
 1. **Run salmon for the first time.** It will detect that no config file exists and offer to create one:
     ```
@@ -153,7 +167,7 @@ Use this method if you want to contribute to smoked-salmon or modify the source 
 
 **Linux (apt):**
 ```bash
-sudo apt install sox flac mp3val git wget curl lame
+sudo apt install sox libsox-fmt-mp3 flac mp3val git wget curl lame
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
@@ -230,13 +244,15 @@ spectrals web page itself (port `55110` by default) and stops it when you contin
 1. **Prepare your config file.** Copy the contents of
    [`config.default.toml`](https://github.com/smokin-salmon/smoked-salmon/blob/master/src/salmon/data/config.default.toml)
    to `config.toml` in a directory on your host (e.g. `/path/to/config/config.toml`) and edit it
-   with your API keys and preferences. See the [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration) page.
+   with your API keys and preferences. This directory is mounted at `/config` in the container. If you
+   use rclone, copy your rclone config (`rclone config file` prints its path) into the same directory as
+   `rclone.conf`. See the [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration) page.
 
 2. **Check your configuration** by running `checkconf`:
     ```bash
     docker run --rm -it --network=host \
       -v /path/to/your/music:/app/.music \
-      -v /path/to/your/config:/root/.config/smoked-salmon/ \
+      -v /path/to/your/config:/config \
       -v /path/to/your/torrents:/app/.torrents \
       ghcr.io/smokin-salmon/smoked-salmon:latest checkconf
     ```
@@ -245,7 +261,7 @@ spectrals web page itself (port `55110` by default) and stops it when you contin
     ```bash
     docker run --rm -it --network=host \
       -v /path/to/your/music:/app/.music \
-      -v /path/to/your/config:/root/.config/smoked-salmon/ \
+      -v /path/to/your/config:/config \
       -v /path/to/your/torrents:/app/.torrents \
       ghcr.io/smokin-salmon/smoked-salmon:latest up "/app/.music/path/to/album" -s WEB
     ```
@@ -258,9 +274,9 @@ To avoid repeating the long `docker run` command:
 ```bash
 alias salmon='docker run --rm -it --network=host \
   -v /path/to/your/music:/app/.music \
-  -v /path/to/your/config:/root/.config/smoked-salmon/ \
+  -v /path/to/your/config:/config \
   -v /path/to/your/torrents:/app/.torrents \
-  -v /path/to/rclone.conf:/root/.config/rclone/rclone.conf \
+  -e RCLONE_CONFIG=/config/rclone.conf \
   ghcr.io/smokin-salmon/smoked-salmon:latest'
 ```
 
@@ -274,12 +290,12 @@ services:
   salmon:
     image: ghcr.io/smokin-salmon/smoked-salmon:latest
     network_mode: host
+    environment:
+      - RCLONE_CONFIG=/config/rclone.conf  # Optional: only if using rclone features
     volumes:
       - /path/to/your/music:/app/.music
-      - /path/to/your/config:/root/.config/smoked-salmon/
+      - /path/to/your/config:/config
       - /path/to/your/torrents:/app/.torrents
-      # Optional: only needed if using rclone for seedbox support
-      - /path/to/rclone.conf:/root/.config/rclone/rclone.conf
 ```
 
 Run each command on demand:
@@ -294,9 +310,12 @@ docker compose run --rm salmon up "/app/.music/path/to/album" -s WEB
 | Container Path | Purpose |
 |----------------|---------|
 | `/app/.music` | Music library / source files |
-| `/root/.config/smoked-salmon/` | Config directory (contains `config.toml`) |
+| `/config` | Config directory: `config.toml`, and `rclone.conf` if you use rclone (with `-e RCLONE_CONFIG=/config/rclone.conf`) |
 | `/app/.torrents` | Output directory for generated `.torrent` files |
-| `/root/.config/rclone/rclone.conf` | rclone config file (optional, for seedbox support) |
+
+> **Upgrading from 0.14.x or earlier:** the image now reads its config from `/config` (it sets
+> `SALMON_CONFIG_DIR=/config`). A mount at `/root/.config/smoked-salmon/` still works, but move
+> `config.toml` into a `/config` mount when you can, and put `rclone.conf` next to it.
 
 ### Hardlinks in Docker
 
@@ -311,8 +330,7 @@ falls back to a full copy.
 If your torrent client runs as a different user than the container, files written by the container
 may not be accessible. You can work around this by:
 
-- Running the container with a matching user: `--user "1001:100"`
-- Setting `PUID`/`PGID` environment variables if the image supports it
+- Running the container with a matching user: `--user "1001:100"` (the image runs under any uid: `/app/.music` and `/app/.torrents` are writable by every user, and the config is read from `/config`)
 - Manually adjusting permissions with `chown`/`chmod` after upload
 
 ### Updating Docker

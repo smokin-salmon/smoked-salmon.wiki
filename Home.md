@@ -15,6 +15,7 @@ Commands:
   checkconf   Check config and connection to trackers, metadata sources, and seedbox
   checkspecs  Check and upload spectrals of a given torrent.
   compress    Recompress a directory of FLACs to level 8.
+  cross-upload  Upload torrents that are on SOURCE_TRACKER to TARGET_TRACKER, from the files on disk.
   descgen     Generate a description from metadata sources.
   downconv    Downconvert a dir of 24bit FLACs to 16bit.
   health      Check the status of smoked-salmon's config files and CLI dependencies
@@ -36,8 +37,11 @@ Commands:
 | `salmon checkconf --seedbox` | Log in to your torrent clients and test your rclone remotes |
 | `salmon health` | Check that all required CLI tools are installed |
 | `salmon up /path/to/album -s WEB` | Upload an album with WEB source |
+| `salmon up /path/to/album -s WEB --dry-run` | Go through the whole upload on a copy and send nothing: print what each upload would send |
 | `salmon up /path/to/album -s WEB -g GROUP_ID --skip-flac-upload` | The FLAC is already in that group: upload only transcodes of it |
-| `salmon specs /path/to/album` | Generate and view spectrals for a folder |
+| `salmon cross-upload 123456 RED OPS` | Upload a torrent that is on RED to OPS, from the files you already seed |
+| `salmon check all /path/to/album -t RED,OPS` | Run every check on a folder and print a verdict per check and tracker, without uploading |
+| `salmon specs /path/to/album` | Generate and view spectrals for a folder, with the frequency analysis |
 | `salmon check log /path/to/album` | Check and score a CD rip log file |
 | `salmon check integrity /path/to/album` | Verify integrity of FLAC/MP3 files |
 | `salmon check mqa /path/to/file.flac` | Check if a FLAC contains MQA markers |
@@ -46,7 +50,7 @@ Commands:
 | `salmon tag /path/to/album -s CD` | Interactively tag an album without uploading |
 | `salmon transcode /path/to/album -b V0` | Transcode FLACs to MP3 V0 |
 | `salmon downconv /path/to/album` | Downconvert 24-bit FLACs to 16-bit |
-| `salmon images up cover.jpg` | Upload images to the configured image host (`-i` to pick another) |
+| `salmon images up cover.jpg` | Upload images to the configured image host (`-i` to pick another, `-t RED` for a tracker's host) |
 
 ### What `salmon up` checks before uploading
 
@@ -55,11 +59,43 @@ Commands:
 - **CD logs**: the log's CRCs are checked against the audio. The upload stops when the audio cannot be verified; a log salmon cannot check at all is shown as "Log not checked" (`--skip-log-check` skips it).
 - **Integrity**: FLACs are decoded with `flac`, MP3s checked with `mp3val`. On a failure salmon offers to sanitize (re-encode the FLAC, or `mp3val -f`) and checks the files again. A file that does not decode stops the upload, even if you decline or use `yes_all`; a FLAC with only a missing MD5, or an MP3 with repairable stream damage, can be uploaded after you decline (`--skip-integrity-check` skips the check).
 - **Embedded pictures**: FLACs whose embedded pictures plus padding exceed RED's 1 MiB limit are stripped, keeping the front cover as a file (`strip_oversized_pictures = false` under `[image]` only lists them). Scene releases are never changed.
-- **Dupes and requests**: the tracker is searched for an existing group, similar recent uploads and open requests. The searches after the metadata review use the title and artists as you edited them.
+- **Tags and paths**: an ID3 tag inside a FLAC is stripped (scene releases only get a warning); an uncompressed FLAC and an MP3 with a filled-in ID3v1 tag next to a blank ID3v2 tag get a warning. Paths are measured against each tracker's limit (RED 180 characters, OPS 255).
+- **Media source**: detected from the files when they prove it (a CD ripper's log, a store URL or store-only tag) and offered as the default answer to the source question.
+- **Ripper and store markers**: a warning when a file's tags name a ripper or a store that its audio contradicts.
+- **Frequency analysis**: before the lossy-master question, each track is measured for the marks a lossy encoder leaves (a brick-wall lowpass, highs that flip between content and silence). When a track carries them, "yes" becomes the question's default, and the question is asked even with `-yyy`. It is a measurement, not a verdict: high-bitrate AAC can leave neither mark. `salmon specs` prints the same analysis.
+- **Do-Not-Upload lists**: salmon ships a copy of RED's and OPS's lists (fakes, unreleased albums, bootlegs, some whole discographies and labels; some entries only for WEB). A listed release is never uploaded to that tracker, `-yyy` included: salmon names the entry and why, and the run goes on to the other trackers. A legitimate copy needs that tracker's staff approval first. The lists are updated with salmon's releases.
+- **16-bit files above 48 kHz**: OPS refuses them, so the upload to OPS is skipped (the other trackers go on); RED can trump them, so it gets a warning and the upload goes on.
+- **Dupes and requests**: the tracker is searched for an existing group, similar recent uploads and open requests. The searches after the metadata review use the title and artists as you edited them. A torrent in the same edition with a different catalogue number is still shown as a dupe risk, since sites and uploaders write catalogue numbers differently.
+
+### Albums in your library (`library_dirs`)
+
+salmon never changes or deletes an album inside a folder listed in `library_dirs` (under `[directory]`). It copies the album into `download_directory` (a real copy, never a hardlink) and works on the copy. See [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration#directory-settings-directory).
+
+### Trying an upload without sending it (`--dry-run`)
+
+`salmon up /path/to/album -s WEB --dry-run` goes through the whole upload (checks, prompts, review, torrents, transcodes) on a copy of the album in `download_directory/.salmon-staging`, and prints each upload's form (secrets masked), the torrent's files and piece size instead of sending it. It only reads from the tracker (the login check and searches), uploads no image, copies nothing to a seedbox and adds nothing to a torrent client. The copy is removed when the run ends.
+
+### Checking a folder before uploading (`salmon check all`)
+
+`salmon check all /path/to/album` runs every check above on a folder and prints one row per check: `OK`, `WARN`, `BLOCK`, or `INFO` when the check does not apply. With `-t RED,OPS` the rows are per tracker, and each named tracker gets the dupe search `up` sends; without `-t` no tracker is contacted. `--report` adds a plain-text summary to paste into a tracker help thread (it names the album folder and no other path). It exits with 1 when a row is `BLOCK`, so it can be scripted. It only reads: nothing in the folder is changed. It is advisory: `up` runs its own checks.
+
+### Cross-uploading between RED, OPS and DIC (`salmon cross-upload`)
+
+`salmon cross-upload 123456 RED OPS` uploads a torrent that is on RED to OPS, from the files you already have. Give the source torrent's ID, URL or `.torrent` file (up to 5 per run), then the source and target trackers. The files must be exactly the torrent's, in `download_directory/<the torrent's folder>` (or give the folder with `--path`).
+
+- salmon reads each torrent, checks its files, its log and its images, and shows a plan before sending anything to the target.
+- The files are checked against the source torrent's pieces, so an album still downloading is not uploaded. For an ID or URL, salmon downloads the source `.torrent` once (through the tracker's API with your API key, otherwise with your session cookie; never with a freeleech token). When pieces differ, salmon says how many and asks whether to go on (default no; `-yyy` stops). From DIC, only a `.torrent` file gets this check.
+- The target's Do-Not-Upload list and its rule on 16-bit files above 48 kHz apply, as in `up`.
+- The target is checked for dupes as `up` does, and the release goes up with the source's group and torrent data, the source's description (links to the source tracker removed) and its images rehosted where needed. A lossy master or lossy WEB approval does not carry over: when the source approved the torrent, salmon files a lossy report on the target after the upload.
+- `--transcode V0` (or `320`, may be given twice), `--downconvert` or `--all` also upload conversions of the FLAC.
+- The album folder is never changed: the new torrent seeds from the same files, and a seedbox only gets the new torrent.
+- `--dry-run` reads from both trackers and sends nothing.
+
+DIC support follows chodeus's fork and has not been checked against DIC itself yet.
 
 ### Uploading only transcodes (`--skip-flac-upload`)
 
-`salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (year, catalogue number, edition title); formats the edition already has are marked `DUPE RISK` and left out of the default choice.
+`salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice.
 
 ## Setup and Updating
 
@@ -68,6 +104,7 @@ All of the different configuration options can be found [here](https://github.co
 
 The changes in each version are listed on the [releases page](https://github.com/smokin-salmon/smoked-salmon/releases); read its "Behaviour changes" section before updating. Recent ones:
 
+- **0.15.0**: new `cross-upload` and `check all` commands and `--dry-run`; uploads a tracker's Do-Not-Upload list forbids are skipped, and OPS uploads of 16-bit files above 48 kHz too; ID3 tags in FLACs are stripped; albums in `library_dirs` are never changed; the Docker image takes one `/config` mount; Qobuz works without an account; `tracker.dic.api_key` is ignored (DIC takes no API keys).
 - **0.14.0**: MQA is checked on every FLAC, embedded pictures over 1 MiB are stripped, a file that does not decode stops the upload, MP3 stream damage fails the integrity check, `--skip-flac-upload` works on a copy, and a tracker asking to wait more than a minute stops the request.
 - **0.13.0**: a `[[seedbox]]` with `enabled = false` is skipped, and the upload stops when the log check cannot verify the audio.
 - **0.11.0**: the `web` command is gone (the spectrals page opens during `up`), catbox replaced ptpimg as the default image host, and Tidal needs new credentials.
