@@ -230,13 +230,14 @@ docker pull ghcr.io/smokin-salmon/smoked-salmon:latest
 docker pull ghcr.io/smokin-salmon/smoked-salmon:alpha
 ```
 
-The container runs one salmon command and exits: there is no long-running container to keep up.
-Since 0.11.0 there is no `web` command either. When `up` reaches spectral review, it starts the
+The container runs one salmon command and exits. The exception is `salmon web` (since 0.16.0), the
+browser interface, which you can run as a long-lived service: see [Web Interface](https://github.com/smokin-salmon/smoked-salmon/wiki/Web-Interface#docker)
+for its compose service. When `up` reaches spectral review, it starts the
 spectrals web page itself (port `55110` by default) and stops it when you continue. With
 `--network=host` the page is reachable from your browser; set `display_host` under
 `[upload.web_interface]` to the host's address so the printed link works.
 
-> **Upgrading from 0.10.x:** if you kept a container running with `command: web`, stop and remove
+> **Upgrading from 0.10.x:** if you kept a container running with the old `command: web` on port 55110, stop and remove
 > it. It holds port 55110 and never shows the spectrals of an `up` run ([#426](https://github.com/smokin-salmon/smoked-salmon/issues/426)).
 
 ### Setup Steps

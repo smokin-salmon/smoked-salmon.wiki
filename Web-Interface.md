@@ -1,0 +1,116 @@
+`salmon web` (since 0.16.0) is salmon in your browser. Each page starts the same code as the matching command, so it
+runs the same checks, asks the same questions (in the page) and sends the same tracker requests. It offers nothing the
+CLI cannot do, and the CLI keeps working as before.
+
+It is not the spectral viewer that `salmon up` opens during spectral review (port 55110, see
+[Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration#web-interface-settings-uploadweb_interface)): that one is unchanged.
+
+## Pages
+
+| Page | What it runs |
+|------|--------------|
+| Dashboard | The salmon version, which tools (`flac`, `sox`, `lame`, ...) are installed, free space in your folders, and a tracker connection check (`salmon checkconf`) that runs only when you press its button |
+| Upload | `salmon up`, with its options, dry run and "answer with defaults" |
+| Spectrals | `salmon specs`: make and view an album's spectrals, discard them, upload them to a tracker's spectrals host |
+| Checks | `salmon check all`; pick trackers to add the dupe search |
+| Convert | `salmon transcode`, `salmon downconv`, `salmon compress` |
+| Tag | `salmon tag` |
+| Search | `salmon metas` (store search) and the metadata of one release URL |
+| Tools | `salmon descgen` (description generator) and `salmon images up` (image uploads) |
+| Cross-upload | `salmon cross-upload`, from torrent IDs or URLs |
+| Jobs | Every job with its live log, the question it waits on, and a cancel button |
+
+Albums are picked with a folder browser that shows `download_directory` and `library_dirs`, and nothing outside them.
+
+## Starting it
+
+```bash
+salmon web
+```
+
+It listens on `127.0.0.1:55155` and prints a login link. `--host` and `--port` change the address, or set `host` and
+`port` under `[web]`.
+
+## Token and login
+
+A token is always required.
+
+- On a loopback address (`127.0.0.1`, `localhost`, `::1`) with no token set, salmon makes a new one at each start and
+  prints a link with it: open it and you are logged in. The token is removed from the address bar.
+- On any other address, salmon refuses to start without a token.
+- Set it in the environment (`SALMON_WEB_TOKEN`, which wins) or as `token` under `[web]`. It must have at least 32
+  characters. To make one:
+
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+  ```
+
+## Settings `[web]`
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `host` | String | `"127.0.0.1"` | Address to listen on. |
+| `port` | Integer | `55155` | Port to listen on. |
+| `token` | String | unset | Login token, at least 32 characters. `SALMON_WEB_TOKEN` wins over it. |
+| `allowed_hosts` | List | `[]` | The names or addresses your browser uses to reach salmon web, besides the loopback names and the bind address. A request with any other `Host` is refused ("This host name is not allowed"). Example: `["seedbox.lan", "192.168.1.20"]`. |
+| `max_jobs` | Integer | `2` | How many jobs run at once; the others wait in line. Only one job at a time works on a given album folder. |
+
+A config without `[web]` gets these defaults.
+
+## Reaching it from another machine
+
+salmon web speaks plain HTTP. On any address but loopback, your token and login cookie cross the network in clear, and
+salmon prints a warning saying so. Choose one of:
+
+- **An SSH tunnel** (simplest; salmon keeps listening on `127.0.0.1` only):
+
+  ```bash
+  ssh -L 55155:127.0.0.1:55155 user@server
+  ```
+
+  then open `http://127.0.0.1:55155` on your machine and log in with the token (or the printed link).
+- **A reverse proxy that does TLS** (nginx, Caddy, Traefik) on the same machine, passing the `Host` header on. Add the
+  name you open in the browser to `allowed_hosts`.
+- **A VPN**, with `--host` set to the VPN address and that address in `allowed_hosts`.
+
+Do not put it on the open internet.
+
+## Docker
+
+The image exposes port 55155. A compose service next to the CLI one:
+
+```yaml
+services:
+  salmon-web:
+    image: ghcr.io/smokin-salmon/smoked-salmon:latest
+    command: web --host 0.0.0.0
+    ports:
+      - "55155:55155"
+    environment:
+      - SALMON_WEB_TOKEN=${SALMON_WEB_TOKEN:?set SALMON_WEB_TOKEN}
+    volumes:
+      - /path/to/your/music:/app/.music
+      - /path/to/your/config:/config
+      - /path/to/your/generated/dottorrents:/app/.torrents
+```
+
+Put the token in an environment variable or an `.env` file next to the compose file, not in the compose file itself.
+Add the name or address you type in the browser to `allowed_hosts` in `config.toml`. With `network_mode: host`
+instead of `ports`, leave `--host` at its default: salmon then listens on the host's `127.0.0.1` only, so use an SSH
+tunnel or a reverse proxy on that machine.
+
+## What it never does
+
+- It never sends a tracker request the CLI would not send for the same album and answers. Every job shares salmon's
+  rate limit per tracker account (5 requests in any 10.5 seconds), and the web adds no retries of its own.
+- It never sends a request that changes something twice when the answer was lost: the job ends as "unknown outcome".
+  Check the site before you try again.
+- It never changes an album in `library_dirs` in place: jobs that retag, rename or delete work on a copy in
+  `download_directory`.
+- It never opens a folder outside `download_directory` and `library_dirs`, or follows a symlink out of them.
+- Jobs never fetch a local or private address (a pasted release URL or a cover). With a `[proxy]`, a name that the
+  proxy resolves to a different address than this machine does is not covered by that check.
+- An image upload never sends a file that is not an image (checked by its content), and never one from your torrent
+  or seedbox folders.
+- It never shows a secret from your config: they are masked in the logs, questions and results the browser gets.
+- It keeps nothing on disk: jobs and their history live in memory, and a restart loses them.

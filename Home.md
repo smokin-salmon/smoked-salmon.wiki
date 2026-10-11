@@ -36,6 +36,7 @@ Commands:
 | `salmon checkconf` | Verify tracker connections, metadata sources, and seedbox config |
 | `salmon checkconf --seedbox` | Log in to your torrent clients and test your rclone remotes |
 | `salmon health` | Check that all required CLI tools are installed |
+| `salmon web` | Start salmon in your browser: every command as a page ([Web Interface](https://github.com/smokin-salmon/smoked-salmon/wiki/Web-Interface)) |
 | `salmon up /path/to/album -s WEB` | Upload an album with WEB source |
 | `salmon up /path/to/album -s WEB --dry-run` | Go through the whole upload on a copy and send nothing: print what each upload would send |
 | `salmon up /path/to/album -s WEB -g GROUP_ID --skip-flac-upload` | The FLAC is already in that group: upload only transcodes of it |
@@ -93,6 +94,10 @@ salmon never changes or deletes an album inside a folder listed in `library_dirs
 
 DIC support follows chodeus's fork and has not been checked against DIC itself yet.
 
+### salmon in your browser (`salmon web`)
+
+`salmon web` starts a web interface on `127.0.0.1:55155` and prints a login link. Each page (upload, spectrals, checks, convert, tag, search, tools, cross-upload, jobs) runs the same code as the matching command, with the same checks, questions and tracker requests. A login token is always required. See [Web Interface](https://github.com/smokin-salmon/smoked-salmon/wiki/Web-Interface) for the settings, reaching it from another machine, Docker, and what it never does.
+
 ### Uploading only transcodes (`--skip-flac-upload`)
 
 `salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice.
@@ -104,10 +109,11 @@ All of the different configuration options can be found [here](https://github.co
 
 The changes in each version are listed on the [releases page](https://github.com/smokin-salmon/smoked-salmon/releases); read its "Behaviour changes" section before updating. Recent ones:
 
+- **0.16.0**: new `salmon web` (salmon in your browser); tracker requests are spaced out per tracker account (5 in any 10.5 seconds, each tracker its own budget); invisible Unicode characters are cleaned from folder and file names; a release with mixed sample rates gets no lossless downconversion; `skip` goes on without spectrals that failed to upload.
 - **0.15.0**: new `cross-upload` and `check all` commands and `--dry-run`; uploads a tracker's Do-Not-Upload list forbids are skipped, and OPS uploads of 16-bit files above 48 kHz too; ID3 tags in FLACs are stripped; albums in `library_dirs` are never changed; the Docker image takes one `/config` mount; Qobuz works without an account; `tracker.dic.api_key` is ignored (DIC takes no API keys).
 - **0.14.0**: MQA is checked on every FLAC, embedded pictures over 1 MiB are stripped, a file that does not decode stops the upload, MP3 stream damage fails the integrity check, `--skip-flac-upload` works on a copy, and a tracker asking to wait more than a minute stops the request.
 - **0.13.0**: a `[[seedbox]]` with `enabled = false` is skipped, and the upload stops when the log check cannot verify the audio.
-- **0.11.0**: the `web` command is gone (the spectrals page opens during `up`), catbox replaced ptpimg as the default image host, and Tidal needs new credentials.
+- **0.11.0**: the old `web` command is gone (the spectrals page opens during `up`; 0.16.0 brings a new, different `salmon web`), catbox replaced ptpimg as the default image host, and Tidal needs new credentials.
 
 ### Updating smoked-salmon
 

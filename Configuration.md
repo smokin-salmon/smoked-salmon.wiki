@@ -328,8 +328,8 @@ add_paused = false
 ## Web Interface Settings `[upload.web_interface]`
 
 The spectrals web page is started by `up` when it reaches spectral review (unless
-`native_spectrals_viewer` is on), and stopped when you continue. There is no separate `web`
-command since 0.11.0.
+`native_spectrals_viewer` is on), and stopped when you continue. It is not `salmon web`, the browser
+interface, whose settings are under [`[web]`](#salmon-web-settings-web).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -337,6 +337,21 @@ command since 0.11.0.
 | `port` | Integer | `55110` | Port for the spectrals page. Must be between 1 and 65535. |
 | `display_host` | String | `"localhost"` | Host used in the printed link (`http://<display_host>:<port>/spectrals`). Set it to the server's address when salmon runs on another machine or in Docker, or to `""` to use `host`. |
 | `static_root_url` | String | `"/static"` | URL prefix for static assets. Change when using a custom nginx reverse proxy location block. |
+
+---
+
+## salmon web Settings `[web]`
+
+Optional. Used by `salmon web`, the browser interface (see [Web Interface](https://github.com/smokin-salmon/smoked-salmon/wiki/Web-Interface)). A config without `[web]`
+gets these defaults.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `host` | String | `"127.0.0.1"` | Address to listen on. Any address but loopback requires a token. `--host` overrides it. |
+| `port` | Integer | `55155` | Port to listen on. `--port` overrides it. |
+| `token` | String | unset | Login token, at least 32 characters. `SALMON_WEB_TOKEN` wins over it. Unset on loopback: a new one is made at each start and printed in a login link. |
+| `allowed_hosts` | List | `[]` | Names or addresses your browser uses to reach salmon web, besides the loopback names and the bind address; any other `Host` is refused. Example: `["seedbox.lan", "192.168.1.20"]`. |
+| `max_jobs` | Integer | `2` | How many jobs run at once (at least 1); the others wait in line. |
 
 ---
 

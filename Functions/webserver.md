@@ -1,6 +1,6 @@
 To make viewing of certain information-heavy features easier, salmon offers a built-in web server that presents a visual view of spectrals and other data. This web server runs on localhost by default, and does not expose an interface to the rest of the internet. Because of this, there are certain extra steps which must be taken to view it on your local computer if you are running salmon on a remote server.
 
-The web server is started automatically during the upload process when spectrals are ready for review. It can also be started manually as a persistent service with the `salmon web` command, which is also used as the Docker container entrypoint in persistent mode.
+The web server is started automatically during the upload process when spectrals are ready for review, and stopped when you continue. It is not `salmon web`: that is the browser interface added in 0.16.0, on port 55155, with its own settings and login (see [Web Interface](https://github.com/smokin-salmon/smoked-salmon/wiki/Web-Interface)).
 
 The host and port are configured under `[upload.web_interface]` in `config.toml`:
 
