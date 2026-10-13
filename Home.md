@@ -39,6 +39,7 @@ Commands:
 | `salmon web` | Start salmon in your browser: every command as a page ([Web Interface](https://github.com/smokin-salmon/smoked-salmon/wiki/Web-Interface)) |
 | `salmon up /path/to/album -s WEB` | Upload an album with WEB source |
 | `salmon up /path/to/album -s WEB --dry-run` | Go through the whole upload on a copy and send nothing: print what each upload would send |
+| `salmon up /path/to/album -s WEB --conversions 16bit` | Select only the 16-bit downconversion by default after the FLAC (`none`, `all`, or a list such as `16bit,V0`); overrides `conversions` under `[upload]` for this run |
 | `salmon up /path/to/album -s WEB -g GROUP_ID --skip-flac-upload` | The FLAC is already in that group: upload only transcodes of it |
 | `salmon cross-upload 123456 RED OPS` | Upload a torrent that is on RED to OPS, from the files you already seed |
 | `salmon check all /path/to/album -t RED,OPS` | Run every check on a folder and print a verdict per check and tracker, without uploading |
@@ -89,6 +90,8 @@ salmon never changes or deletes an album inside a folder listed in `library_dirs
 - The target's Do-Not-Upload list and its rule on 16-bit files above 48 kHz apply, as in `up`.
 - The target is checked for dupes as `up` does, and the release goes up with the source's group and torrent data, the source's description (links to the source tracker removed) and its images rehosted where needed. A lossy master or lossy WEB approval does not carry over: when the source approved the torrent, salmon files a lossy report on the target after the upload.
 - `--transcode V0` (or `320`, may be given twice), `--downconvert` or `--all` also upload conversions of the FLAC.
+- From RED to DIC, images hosted on RED are fetched and rehosted, since DIC cannot show them. RED's image host only accepts your session cookie, so this needs `session` under `[tracker.red]` (the API key is not enough): salmon sends one extra request to RED per release, just before its images, and refuses the release before anything is sent when the cookie is not set.
+- A release whose file or folder names hold an invisible Unicode character (a no-break space, a zero-width character) is refused before the upload, with the names listed. Nothing is renamed, as your client seeds those files: fix the torrent on the source tracker first.
 - The album folder is never changed: the new torrent seeds from the same files, and a seedbox only gets the new torrent.
 - `--dry-run` reads from both trackers and sends nothing.
 
@@ -109,6 +112,7 @@ All of the different configuration options can be found [here](https://github.co
 
 The changes in each version are listed on the [releases page](https://github.com/smokin-salmon/smoked-salmon/releases); read its "Behaviour changes" section before updating. Recent ones:
 
+- **0.17.0**: FLAC tag names are written in uppercase; `conversions` under `[upload]` and `salmon up --conversions` choose the conversions made by default; unknown config keys are named at startup; Discogs artist fixes; cross-upload from RED to DIC fetches RED-hosted images with your RED session cookie; names are resolved through the system (fixes `Could not contact DNS servers` on Linux).
 - **0.16.0**: new `salmon web` (salmon in your browser); tracker requests are spaced out per tracker account (5 in any 10.5 seconds, each tracker its own budget); invisible Unicode characters are cleaned from folder and file names; a release with mixed sample rates gets no lossless downconversion; `skip` goes on without spectrals that failed to upload.
 - **0.15.0**: new `cross-upload` and `check all` commands and `--dry-run`; uploads a tracker's Do-Not-Upload list forbids are skipped, and OPS uploads of 16-bit files above 48 kHz too; ID3 tags in FLACs are stripped; albums in `library_dirs` are never changed; the Docker image takes one `/config` mount; Qobuz works without an account; `tracker.dic.api_key` is ignored (DIC takes no API keys).
 - **0.14.0**: MQA is checked on every FLAC, embedded pictures over 1 MiB are stripped, a file that does not decode stops the upload, MP3 stream damage fails the integrity check, `--skip-flac-upload` works on a copy, and a tracker asking to wait more than a minute stops the request.

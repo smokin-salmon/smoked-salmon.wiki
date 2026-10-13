@@ -15,7 +15,10 @@ On first run, smoked-salmon offers to create `config.toml` from the default temp
 needed. `salmon checkconf --reset` replaces your config with the default template, after backing
 up the current one.
 
-Use `salmon checkconf` to verify tracker connections after editing your config.
+Use `salmon checkconf` to verify tracker connections after editing your config. It starts by printing which config file it reads.
+
+Since 0.17.0, salmon names every config key it does not know at startup, with the file it is in, and ignores it: `Unknown config key tracker.dic.remove_source_dir in /path/config.toml: ignored. Did you mean upload.formatting.remove_source_dir (under [upload.formatting])?`. The usual cause is uncommenting a setting from the template without uncommenting its section header (`# [upload.formatting]`): TOML then puts the key under the section above it. Uncomment the header too, or move the key under its section.
+
 Use `salmon health` to check that all required CLI dependencies are installed.
 
 ---
@@ -147,7 +150,7 @@ Remove a tracker's section entirely to disable it.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. |
+| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. A cross-upload from RED to DIC needs `[tracker.red] session` for images hosted on RED: RED's image host does not accept the API key. |
 | `api_key` | String | `null` | Tracker API key, with upload privileges. When set, API requests and uploads use it instead of the session cookie. The cookie is still needed for site pages (log checks, and RED uploads with a log, which go through the upload page). Required for the `red` image host. Cross-upload downloads the source `.torrent` through the API when it is set. DIC takes no API keys: since 0.15.0 `[tracker.dic] api_key` is ignored with a warning, and DIC uses the session cookie. |
 | `dottorrents_dir` | Path | `null` | Tracker-specific `.torrent` output directory. Overrides the global `dottorrents_dir` for this tracker only. |
 
@@ -226,6 +229,7 @@ add_paused = false
 | `update_notification` | Boolean | `true` | Check GitHub for a newer version of smoked-salmon on each run and notify if one is available. |
 | `update_notification_verbose` | Boolean | `true` | When an update is available, display the changelog between your local version and the latest release. |
 | `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. It never bypasses the Do-Not-Upload lists or OPS's refusal of 16-bit files above 48 kHz, and the lossy-master question is still asked when the frequency analysis finds a lossy encoder's marks. |
+| `conversions` | List | `["24bit", "16bit", "320", "V0"]` | The conversions `salmon up` selects by default after a FLAC upload, and makes with `-yyy` or `yes_all`: `"24bit"` and `"16bit"` (lossless downconversions), `"320"` and `"V0"` (MP3). `[]` selects none. Every possible conversion is still listed at the prompt and can be picked by number. `salmon up --conversions` overrides it for one run. Since 0.17.0. |
 | `mqa_check_all_tracks` | Boolean | `true` | Check every FLAC file for an MQA marker before uploading. `false` checks only the first file: faster, but MQA on another track is missed. `--skip-mqa` skips the check. Since 0.14.0 (before, only the first file was checked). |
 | `upload_to_seedbox` | Boolean | `true` | Transfer files and inject torrents to configured seedboxes after a successful upload. |
 | `torrent_name_normalization` | String | `""` | Normalize file names in generated .torrent files to `"NFC"` or `"NFD"`. Use it if you tag on macOS (NFD names) and seed from Linux (NFC), or the reverse. `""` leaves names as they are on disk. |
@@ -248,7 +252,7 @@ add_paused = false
 |--------|------|---------|-------------|
 | `folder_template` | String | `"{artists} - {title} ({year}) [{source} {format}]"` | Template for the output folder name. See [Template Keys](#template-keys) below. |
 | `file_template` | String | `"{tracknumber}. {artist} - {title}"` | Template for individual audio file names. See [Template Keys](#template-keys) below. |
-| `remove_source_dir` | Boolean | `false` | Delete the original source directory after copying files to `download_directory`. Never applies to the folder given to `--skip-flac-upload`, which salmon does not change. |
+| `remove_source_dir` | Boolean | `false` | Delete the original source directory after copying files to `download_directory`. Never applies to an album in `library_dirs`, to the folder given to `--skip-flac-upload`, or to a `--dry-run`, which all work on a copy. Since 0.17.0 salmon says when it removes the folder, and why when it keeps it. |
 | `split_multi_disc_into_folders` | Boolean | `true` | Multi-disc releases: `true` puts each disc's tracks in its own folder (`CD01`, `CD02`; `LP01` for vinyl, `Part01` otherwise). `false` keeps every track in the release folder, numbered `<disc>.<track>` (`1.01`, `2.01`) through `{tracknumber}`, and adds the disc number to the other files moved out of a disc folder (`rip.2.log`). |
 | `no_artist_in_filename_if_only_one_album_artist` | Boolean | `true` | When all tracks share the same album artist, use `one_album_artist_file_template` instead of `file_template`. |
 | `one_album_artist_file_template` | String | `"{tracknumber}. {title}"` | Alternative file name template used when all tracks share a single album artist. |
