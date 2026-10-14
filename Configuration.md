@@ -150,7 +150,7 @@ Remove a tracker's section entirely to disable it.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. A cross-upload from RED to DIC needs `[tracker.red] session` for images hosted on RED: RED's image host does not accept the API key. |
+| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. |
 | `api_key` | String | `null` | Tracker API key, with upload privileges. When set, API requests and uploads use it instead of the session cookie. The cookie is still needed for site pages (log checks, and RED uploads with a log, which go through the upload page). Required for the `red` image host. Cross-upload downloads the source `.torrent` through the API when it is set. DIC takes no API keys: since 0.15.0 `[tracker.dic] api_key` is ignored with a warning, and DIC uses the session cookie. |
 | `dottorrents_dir` | Path | `null` | Tracker-specific `.torrent` output directory. Overrides the global `dottorrents_dir` for this tracker only. |
 
@@ -257,10 +257,10 @@ add_paused = false
 | `no_artist_in_filename_if_only_one_album_artist` | Boolean | `true` | When all tracks share the same album artist, use `one_album_artist_file_template` instead of `file_template`. |
 | `one_album_artist_file_template` | String | `"{tracknumber}. {title}"` | Alternative file name template used when all tracks share a single album artist. |
 | `lowercase_cover` | Boolean | `true` | Rename `Cover.jpg` / `Cover.png` to `cover.jpg` / `cover.png`. |
-| `various_artist_threshold` | Integer | `4` | When the number of main artists reaches this threshold, replace the artist string with `various_artist_word`. |
+| `various_artist_threshold` | Integer | `4` | When the number of main artists reaches this threshold, replace the artist string with `various_artist_word`. The `ARTISTS` tag still lists each artist by name. |
 | `various_artist_word` | String | `"Various"` | The word used to represent multiple artists when the threshold is exceeded. |
 | `blacklisted_substitution` | String | `"_"` | Character used to replace OS-reserved characters (`:`, `?`, `*`, etc.) in file and folder names. |
-| `guests_in_track_title` | Boolean | `false` | If `true`, guest artists are appended to the track title (e.g. `Song Title (feat. Guest)`) instead of the artist field. |
+| `guests_in_track_title` | Boolean | `false` | If `true`, guest artists are appended to the track title (e.g. `Song Title (feat. Guest)`) instead of the artist field. The `ARTISTS` tag lists them either way. |
 | `strip_useless_versions` | Boolean | `true` | Remove redundant version descriptors like "Original Mix" from track titles. |
 | `add_edition_title_to_album_tag` | Boolean | `true` | Append the edition title (e.g. "Remastered") to the album tag (e.g. `Album (Remastered)`). |
 
