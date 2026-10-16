@@ -29,8 +29,8 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 |--------|------|---------|-------------|
 | `download_directory` | Path | **Required** | Directory where files are copied/hardlinked after upload. Usually the seeding folder for your torrent client. |
 | `dottorrents_dir` | Path | **Required** | Directory where `.torrent` files are saved after upload. Can be a watch folder for your torrent client. |
-| `hardlinks` | Boolean | `true` | Use hardlinks instead of file copies when moving files to `download_directory`. Requires source and destination to be on the same filesystem volume. Set to `false` to use standard copies. |
-| `library_dirs` | List[Path] | `[]` | Curated music folders salmon must never change or delete (e.g. your library). An album inside one is copied (a real copy, never a hardlink) into `download_directory` before anything touches it, and the upload uses the copy. Each entry must exist, must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, and must not be inside `download_directory` or `tmp_dir`. Since 0.15.0. |
+| `hardlinks` | Boolean | `true` | Use hardlinks instead of file copies when moving files to `download_directory`. Requires source and destination to be on the same filesystem volume. Set to `false` to use standard copies. With hardlinks on, the folder salmon renamed shares its files with the folder it came from, so running `salmon up` again on it stops at the rename (since 0.19.0): use `salmon cross-upload` to upload that album to another tracker. |
+| `library_dirs` | List[Path] | `[]` | Curated music folders salmon must never change or delete (e.g. your library). An album inside one is copied (a real copy, never a hardlink) into `download_directory` before anything touches it, and the upload uses the copy. Each entry must exist, must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, and must not be inside `download_directory` or `tmp_dir`. Since 0.15.0. Set or not, an album that shares files with another folder (a file with a second hardlink, or a symlink, as when a torrent client's folder is hardlinked into your music folder) is copied the same way, and `salmon compress` and the integrity check's sanitize refuse it (since 0.19.0). An entry also matches the same folder given in another case on a case-insensitive volume, or reached through a second mount (since 0.19.0). |
 | `tmp_dir` | Path | `null` | If set, spectrals are generated in this directory instead of inside the album folder. Useful for generating spectrals on a fast SSD. |
 | `clean_tmp_dir` | Boolean | `false` | If `true`, all files inside `tmp_dir` are deleted at startup. Only has effect when `tmp_dir` is set. **Use with caution**: all contents of `tmp_dir` will be removed. |
 
@@ -232,7 +232,7 @@ add_paused = false
 | `conversions` | List | `["24bit", "16bit", "320", "V0"]` | The conversions `salmon up` selects by default after a FLAC upload, and makes with `-yyy` or `yes_all`: `"24bit"` and `"16bit"` (lossless downconversions), `"320"` and `"V0"` (MP3). `[]` selects none. Every possible conversion is still listed at the prompt and can be picked by number. `salmon up --conversions` overrides it for one run. Since 0.17.0. |
 | `mqa_check_all_tracks` | Boolean | `true` | Check every FLAC file for an MQA marker before uploading. `false` checks only the first file: faster, but MQA on another track is missed. `--skip-mqa` skips the check. Since 0.14.0 (before, only the first file was checked). |
 | `upload_to_seedbox` | Boolean | `true` | Transfer files and inject torrents to configured seedboxes after a successful upload. |
-| `torrent_name_normalization` | String | `""` | Normalize file names in generated .torrent files to `"NFC"` or `"NFD"`. Use it if you tag on macOS (NFD names) and seed from Linux (NFC), or the reverse. `""` leaves names as they are on disk. |
+| `torrent_name_normalization` | String | `""` | Normalize file names in generated .torrent files to `"NFC"` or `"NFD"`. The form must match the file names your torrent client seeds. rclone copies names as they are unless `extra_args` has `--local-unicode-normalization`, which converts to NFC only (the destination folder's name too), and a local client on Linux compares names byte for byte. salmon warns when a seedbox gets this tracker's torrents but cannot match the normalized names. Two file names that become the same once normalized are refused before the upload. `""` (or `"none"`) leaves names as they are on disk. |
 
 ---
 
@@ -250,7 +250,7 @@ add_paused = false
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `folder_template` | String | `"{artists} - {title} ({year}) [{source} {format}]"` | Template for the output folder name. See [Template Keys](#template-keys) below. |
+| `folder_template` | String | `"{artists} - {title} ({year}) [{source} {format}]"` | Template for the output folder name. See [Template Keys](#template-keys) below. The name must be one folder: since 0.19.0 a name holding `/`, an empty name, `.`, `..`, or a name with no visible character is refused. |
 | `file_template` | String | `"{tracknumber}. {artist} - {title}"` | Template for individual audio file names. See [Template Keys](#template-keys) below. |
 | `remove_source_dir` | Boolean | `false` | Delete the original source directory after copying files to `download_directory`. Never applies to an album in `library_dirs`, to the folder given to `--skip-flac-upload`, or to a `--dry-run`, which all work on a copy. Since 0.17.0 salmon says when it removes the folder, and why when it keeps it. |
 | `split_multi_disc_into_folders` | Boolean | `true` | Multi-disc releases: `true` puts each disc's tracks in its own folder (`CD01`, `CD02`; `LP01` for vinyl, `Part01` otherwise). `false` keeps every track in the release folder, numbered `<disc>.<track>` (`1.01`, `2.01`) through `{tracknumber}`, and adds the disc number to the other files moved out of a disc folder (`rip.2.log`). |
@@ -262,6 +262,7 @@ add_paused = false
 | `blacklisted_substitution` | String | `"_"` | Character used to replace OS-reserved characters (`:`, `?`, `*`, etc.) in file and folder names. |
 | `guests_in_track_title` | Boolean | `false` | If `true`, guest artists are appended to the track title (e.g. `Song Title (feat. Guest)`) instead of the artist field. The `ARTISTS` tag lists them either way. |
 | `strip_useless_versions` | Boolean | `true` | Remove redundant version descriptors like "Original Mix" from track titles. |
+| `strip_ep_from_title` | Boolean | `true` | Remove a bare "EP" that ends a release title (`Space EP` becomes `Space`). `false` keeps it, as it is often part of the release's name. A store's own marker (`Space - EP`, `Space (EP)`) is removed either way, and an "EP" inside a title (`The EP Sessions`) is kept either way. Since 0.19.0. |
 | `add_edition_title_to_album_tag` | Boolean | `true` | Append the edition title (e.g. "Remastered") to the album tag (e.g. `Album (Remastered)`). |
 
 ### Template Keys

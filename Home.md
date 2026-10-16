@@ -71,7 +71,7 @@ Commands:
 
 ### Albums in your library (`library_dirs`)
 
-salmon never changes or deletes an album inside a folder listed in `library_dirs` (under `[directory]`). It copies the album into `download_directory` (a real copy, never a hardlink) and works on the copy. See [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration#directory-settings-directory).
+salmon never changes or deletes an album inside a folder listed in `library_dirs` (under `[directory]`). It copies the album into `download_directory` (a real copy, never a hardlink) and works on the copy. Since 0.19.0 it does the same, with or without `library_dirs`, for an album that shares files with another folder: a file with a second hardlink, or a symlink, as when a torrent client's seeding folder is hardlinked into your music folder. `salmon compress` and the integrity check's sanitize refuse such an album. See [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration#directory-settings-directory).
 
 ### Trying an upload without sending it (`--dry-run`)
 
@@ -103,7 +103,7 @@ DIC support follows chodeus's fork and has not been checked against DIC itself y
 
 ### Uploading only transcodes (`--skip-flac-upload`)
 
-`salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice.
+`salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice. Since 0.19.0 the same goes for the conversions offered after a normal FLAC upload into an existing group.
 
 ## Setup and Updating
 
@@ -112,6 +112,7 @@ All of the different configuration options can be found [here](https://github.co
 
 The changes in each version are listed on the [releases page](https://github.com/smokin-salmon/smoked-salmon/releases); read its "Behaviour changes" section before updating. Recent ones:
 
+- **0.19.0**: albums that share files through a hardlink or symlink are copied before salmon changes anything; `salmon web` lists the newest folders first and remembers the upload page's options; `strip_ep_from_title` under `[upload.formatting]`; an upload the tracker took is kept when a later step fails; conversions the edition already holds are left out of the default after a FLAC upload; salmon no longer deletes a `Spectrals` folder it did not make, or the download folder through an empty folder name.
 - **0.18.0**: FLAC and MP3 tags hold one `GENRE` value per genre and a new `ARTISTS` tag listing the track's main artists and guests (`ARTIST` is unchanged); Discogs tagging no longer adds an artist twice when the release credits them under another name; cross-upload from RED to DIC fetches RED-hosted images with your API key, no session cookie needed.
 - **0.17.0**: FLAC tag names are written in uppercase; `conversions` under `[upload]` and `salmon up --conversions` choose the conversions made by default; unknown config keys are named at startup; Discogs artist fixes; cross-upload from RED to DIC fetches RED-hosted images with your RED session cookie; names are resolved through the system (fixes `Could not contact DNS servers` on Linux).
 - **0.16.0**: new `salmon web` (salmon in your browser); tracker requests are spaced out per tracker account (5 in any 10.5 seconds, each tracker its own budget); invisible Unicode characters are cleaned from folder and file names; a release with mixed sample rates gets no lossless downconversion; `skip` goes on without spectrals that failed to upload.

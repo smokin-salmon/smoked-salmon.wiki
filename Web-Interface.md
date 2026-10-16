@@ -21,6 +21,19 @@ It is not the spectral viewer that `salmon up` opens during spectral review (por
 | Jobs | Every job with its live log, the question it waits on, and a cancel button |
 
 Albums are picked with a folder browser that shows `download_directory` and `library_dirs`, and nothing outside them.
+Since 0.19.0:
+
+- It lists the newest folders first, by when a folder was last changed or copied in, so an album you just copied in is
+  at the top. A Newest / Name toggle next to the listing switches to name order, and your choice is remembered in the
+  browser.
+- The path box starts with `download_directory`, so pasting an album folder's name after it is enough (except
+  Cross-upload's optional album folder, which starts empty).
+- `download_directory` and the `library_dirs` folders themselves are never offered as an album; the folders in them are.
+
+The Upload page remembers, in the browser, Auto-rename, Spectrals after upload, Recompress FLACs, Essential files only,
+Scene release, -yyy and the trackers you picked. They are saved when you press Start, and "Reset to defaults" forgets
+them. Nothing else is remembered: not the album's fields, Dry run, Transcodes only, or the options that skip a check or
+change tags. Since 0.19.0.
 
 ## Starting it
 
@@ -105,8 +118,8 @@ tunnel or a reverse proxy on that machine.
   rate limit per tracker account (5 requests in any 10.5 seconds), and the web adds no retries of its own.
 - It never sends a request that changes something twice when the answer was lost: the job ends as "unknown outcome".
   Check the site before you try again.
-- It never changes an album in `library_dirs` in place: jobs that retag, rename or delete work on a copy in
-  `download_directory`.
+- It never changes an album in `library_dirs` in place, nor one that shares files with another folder through a
+  hardlink or symlink: jobs that retag, rename or delete work on a copy in `download_directory`.
 - It never opens a folder outside `download_directory` and `library_dirs`, or follows a symlink out of them.
 - Jobs never fetch a local or private address (a pasted release URL or a cover). With a `[proxy]`, a name that the
   proxy resolves to a different address than this machine does is not covered by that check.

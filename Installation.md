@@ -326,6 +326,11 @@ so point `download_directory` at a folder **inside the music mount** (e.g.
 `download_directory = "/app/.music/seeding"`) rather than mounting it separately. Otherwise salmon
 falls back to a full copy.
 
+An album whose files already have another hardlink, or that is or holds a symlink (for example a folder
+your torrent client seeds, hardlinked into your music folder), is never retagged in place: `salmon up` and
+`salmon tag` work on a real copy, which takes the album's size in disk space, and `salmon compress` and the
+integrity check's sanitize refuse it (since 0.19.0).
+
 ### Notes on Docker Permissions
 
 If your torrent client runs as a different user than the container, files written by the container
