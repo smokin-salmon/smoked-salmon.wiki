@@ -27,7 +27,7 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `download_directory` | Path | **Required** | Directory where files are copied/hardlinked after upload. Usually the seeding folder for your torrent client. |
+| `download_directory` | Path | **Required** | Where salmon puts the album it uploads, under its new name, and the conversions it makes. With a torrent client on the same machine, the folder it seeds from; with an rclone seedbox, a local working folder that is copied to the seedbox and never seeded. See [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups). |
 | `dottorrents_dir` | Path | **Required** | Directory where `.torrent` files are saved after upload. Can be a watch folder for your torrent client. |
 | `hardlinks` | Boolean | `true` | Use hardlinks instead of file copies when moving files to `download_directory`. Requires source and destination to be on the same filesystem volume. Set to `false` to use standard copies. With hardlinks on, the folder salmon renamed shares its files with the folder it came from, so running `salmon up` again on it stops at the rename (since 0.19.0): use `salmon cross-upload` to upload that album to another tracker. |
 | `library_dirs` | List[Path] | `[]` | Curated music folders salmon must never change or delete (e.g. your library). An album inside one is copied (a real copy, never a hardlink) into `download_directory` before anything touches it, and the upload uses the copy. Each entry must exist, must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, and must not be inside `download_directory` or `tmp_dir`. Since 0.15.0. Set or not, an album that shares files with another folder (a file with a second hardlink, or a symlink, as when a torrent client's folder is hardlinked into your music folder) is copied the same way, and `salmon compress` and the integrity check's sanitize refuse it (since 0.19.0). An entry also matches the same folder given in another case on a case-insensitive volume, or reached through a second mount (since 0.19.0). |
@@ -166,7 +166,7 @@ Remove a tracker's section entirely to disable it.
 
 ## Seeding Settings `[[seedbox]]`
 
-Multiple seedbox entries can be defined as a TOML array of tables (using `[[seedbox]]` repeated for each entry). Remove or comment out this section entirely to disable seedbox functionality.
+Multiple seedbox entries can be defined as a TOML array of tables (using `[[seedbox]]` repeated for each entry). Remove or comment out this section entirely to disable seedbox functionality. For a full example of each setup (client on the same machine, remote seedbox, library albums), see [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -174,7 +174,7 @@ Multiple seedbox entries can be defined as a TOML array of tables (using `[[seed
 | `enabled` | Boolean | `true` | `false` skips this seedbox entry. Before 0.13.0 the setting was ignored. |
 | `url` | String | `""` | For `rclone` type: the rclone remote name (as shown by `rclone listremotes`). For `local` type: not used. |
 | `type` | String | `"local"` | `"local"`: salmon copies nothing, the client reads the files where salmon left them. `"rclone"`: salmon copies the release to the remote with rclone, then adds the torrent. If the copy fails, the torrent is not added to that client. |
-| `directory` | String | `""` | Destination directory path when adding a torrent to the download client. |
+| `directory` | String | `""` | The save path given to the torrent client. For `rclone`, also the folder on the remote that each release is copied into (`<url>:<directory>/<folder name>`); `--sftp-path-override` in `extra_args` changes the path given to the client (`"@/volume3"` puts `/volume3` in front of it). For `local`, leave it empty to use `download_directory`. See [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups). |
 | `trackers` | List[String] | `[]` | Trackers whose uploads go to this seedbox, e.g. `["RED"]`. Empty sends every tracker's uploads here. Since 0.15.0. |
 | `flac_only` | Boolean | `false` | If `true`, only FLAC uploads are sent to this seedbox; transcoded MP3 formats are skipped. |
 | `extra_args` | List[String] | `[]` | Extra arguments passed directly to the `rclone copy` command. Example: `["--checksum", "-P", "--sftp-path-override", "@/volume3"]`. Values that may be secrets are shown as `[REDACTED]` in salmon's output. |
@@ -252,7 +252,7 @@ add_paused = false
 |--------|------|---------|-------------|
 | `folder_template` | String | `"{artists} - {title} ({year}) [{source} {format}]"` | Template for the output folder name. See [Template Keys](#template-keys) below. The name must be one folder: since 0.19.0 a name holding `/`, an empty name, `.`, `..`, or a name with no visible character is refused. |
 | `file_template` | String | `"{tracknumber}. {artist} - {title}"` | Template for individual audio file names. See [Template Keys](#template-keys) below. |
-| `remove_source_dir` | Boolean | `false` | Delete the original source directory after copying files to `download_directory`. Never applies to an album in `library_dirs`, to the folder given to `--skip-flac-upload`, or to a `--dry-run`, which all work on a copy. Since 0.17.0 salmon says when it removes the folder, and why when it keeps it. |
+| `remove_source_dir` | Boolean | `false` | Delete the folder you started from once it has been copied or hardlinked to its new name in `download_directory`. Never applies to an album in `library_dirs`, to one that shares files with another folder through a hardlink or symlink (since 0.19.0), to the folder given to `--skip-flac-upload`, or to a `--dry-run`: all of these work on a copy. Since 0.17.0 salmon says when it removes the folder, and why when it keeps it. The renamed folder in `download_directory` is never removed, even after an rclone seedbox copy. See [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups). |
 | `split_multi_disc_into_folders` | Boolean | `true` | Multi-disc releases: `true` puts each disc's tracks in its own folder (`CD01`, `CD02`; `LP01` for vinyl, `Part01` otherwise). `false` keeps every track in the release folder, numbered `<disc>.<track>` (`1.01`, `2.01`) through `{tracknumber}`, and adds the disc number to the other files moved out of a disc folder (`rip.2.log`). |
 | `no_artist_in_filename_if_only_one_album_artist` | Boolean | `true` | When all tracks share the same album artist, use `one_album_artist_file_template` instead of `file_template`. |
 | `one_album_artist_file_template` | String | `"{tracknumber}. {title}"` | Alternative file name template used when all tracks share a single album artist. |

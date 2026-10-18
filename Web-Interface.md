@@ -20,7 +20,7 @@ It is not the spectral viewer that `salmon up` opens during spectral review (por
 | Cross-upload | `salmon cross-upload`, from torrent IDs or URLs |
 | Jobs | Every job with its live log, the question it waits on, and a cancel button |
 
-Albums are picked with a folder browser that shows `download_directory` and `library_dirs`, and nothing outside them.
+Albums are picked with a folder browser that shows `download_directory` and `library_dirs`, and nothing outside them. To pick new albums and still have salmon remove them after the upload, keep them in a folder inside `download_directory` (see [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups)).
 Since 0.19.0:
 
 - It lists the newest folders first, by when a folder was last changed or copied in, so an album you just copied in is

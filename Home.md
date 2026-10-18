@@ -109,6 +109,7 @@ DIC support follows chodeus's fork and has not been checked against DIC itself y
 
 Follow the [installation guide](https://github.com/smokin-salmon/smoked-salmon/wiki/Installation).
 All of the different configuration options can be found [here](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration).
+[Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups) shows where your files go with a local torrent client, a remote seedbox, or library albums, and what you clean up yourself.
 
 The changes in each version are listed on the [releases page](https://github.com/smokin-salmon/smoked-salmon/releases); read its "Behaviour changes" section before updating. Recent ones:
 
