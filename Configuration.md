@@ -32,7 +32,7 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 | `hardlinks` | Boolean | `true` | Use hardlinks instead of file copies when moving files to `download_directory`. Requires source and destination to be on the same filesystem volume. Set to `false` to use standard copies. With hardlinks on, the folder salmon renamed shares its files with the folder it came from, so running `salmon up` again on it stops at the rename (since 0.19.0): use `salmon cross-upload` to upload that album to another tracker. |
 | `library_dirs` | List[Path] | `[]` | Curated music folders salmon must never change or delete (e.g. your library). An album inside one is copied (a real copy, never a hardlink) into `download_directory` before anything touches it, and the upload uses the copy. Each entry must exist, must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, and must not be inside `download_directory` or `tmp_dir`. Since 0.15.0. Set or not, an album that shares files with another folder (a file with a second hardlink, or a symlink, as when a torrent client's folder is hardlinked into your music folder) is copied the same way, and `salmon compress` and the integrity check's sanitize refuse it (since 0.19.0). An entry also matches the same folder given in another case on a case-insensitive volume, or reached through a second mount (since 0.19.0). |
 | `tmp_dir` | Path | `null` | If set, spectrals are generated in this directory instead of inside the album folder. Useful for generating spectrals on a fast SSD. |
-| `clean_tmp_dir` | Boolean | `false` | If `true`, all files inside `tmp_dir` are deleted at startup. Only has effect when `tmp_dir` is set. **Use with caution**: all contents of `tmp_dir` will be removed. |
+| `clean_tmp_dir` | Boolean | `false` | If `true`, all files inside `tmp_dir` are deleted at startup. Only has effect when `tmp_dir` is set. **Use with caution**: all contents of `tmp_dir` will be removed. Since 0.20.0, nothing is cleaned while another salmon runs (a `salmon web` job, another CLI run, also in another container sharing the folder): it says "Another salmon is running: not cleaning tmp_dir." Where salmon cannot lock `tmp_dir` (Windows, a filesystem without file locks), it removes only what has not changed for 24 hours, so a salmon idle that long can lose its files. |
 
 ---
 
@@ -47,13 +47,14 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 | `oeimg_key` | String | Required for oeimg | OEImg API key. Log into oeimg → Settings → API. |
 | `imgbb_key` | String | Required for imgbb | ImgBB API key. Log into imgbb → About → API. |
 | `ra_key` | String | Required for ra | Ra API key. Log into Ra → Settings → API keys. |
+| `catbox_userhash` | String | `null` | Optional. Your catbox.moe userhash (catbox.moe → My Account): images go to your catbox account instead of being uploaded anonymously. Hidden in what `salmon web` shows, like the other image host keys. Since 0.20.0. |
 | `default_spectral_ids` | String | `null` | Default answer to "What spectral IDs would you like to upload?": `"*"` all, `"+"` a random selection, `"0"` none. Unset: salmon picks a default from context. |
 | `remove_auto_downloaded_cover_image` | Boolean | `false` | Remove the cover file salmon added to the folder (downloaded from the metadata source, or taken from the FLACs' embedded front cover when there was nothing to download) once it is uploaded. Scene uploads always remove it. |
 | `auto_compress_cover` | Boolean | `false` | Embed the folder's cover into FLACs that have no picture, shrunk to a JPEG under RED's 1 MiB limit when it is too big (transparency becomes white). Not for scene releases. |
 | `strip_oversized_pictures` | Boolean | `true` | Before an upload, remove the embedded pictures from FLACs whose pictures plus padding exceed RED's 1 MiB limit, keeping 8 KiB of padding and saving the front cover as `cover.jpg`/`cover.png` if the folder has no cover file. The audio is not changed and scene releases are never touched. `false` only lists the files. Since 0.14.0. |
 
 > **Notes:**
-> - `catbox` and `imgbox` do not require an API key.
+> - `catbox` and `imgbox` do not require an API key. `catbox_userhash` only puts catbox uploads in your account.
 > - When the folder has no cover file and the metadata source has none (or the download fails), salmon uses the front cover embedded in the FLACs (since 0.14.0).
 > - **ptpimg** has shut down and was removed in 0.11.0. A config still set to `ptpimg` stops at startup with a message asking you to choose another host.
 > - **Ra** ([thesungod.xyz](https://thesungod.xyz)) is invite-only, but the images it hosts are public, so they display on every tracker. Its owner asks that it not be used for spectrals, so `specs_uploader = "ra"` is refused.

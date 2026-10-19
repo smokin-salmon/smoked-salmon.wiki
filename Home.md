@@ -41,6 +41,7 @@ Commands:
 | `salmon up /path/to/album -s WEB --dry-run` | Go through the whole upload on a copy and send nothing: print what each upload would send |
 | `salmon up /path/to/album -s WEB --conversions 16bit` | Select only the 16-bit downconversion by default after the FLAC (`none`, `all`, or a list such as `16bit,V0`); overrides `conversions` under `[upload]` for this run |
 | `salmon up /path/to/album -s WEB -g GROUP_ID --skip-flac-upload` | The FLAC is already in that group: upload only transcodes of it |
+| `salmon up /path/to/album -s WEB --source-url URL --skip-search` | Take the metadata from that store page without searching the stores (since 0.20.0); with no usable URL, or when the page cannot be read, salmon says why and searches |
 | `salmon cross-upload 123456 RED OPS` | Upload a torrent that is on RED to OPS, from the files you already seed |
 | `salmon check all /path/to/album -t RED,OPS` | Run every check on a folder and print a verdict per check and tracker, without uploading |
 | `salmon specs /path/to/album` | Generate and view spectrals for a folder, with the frequency analysis |
@@ -62,12 +63,22 @@ Commands:
 - **Integrity**: FLACs are decoded with `flac`, MP3s checked with `mp3val`. On a failure salmon offers to sanitize (re-encode the FLAC, or `mp3val -f`) and checks the files again. A file that does not decode stops the upload, even if you decline or use `yes_all`; a FLAC with only a missing MD5, or an MP3 with repairable stream damage, can be uploaded after you decline (`--skip-integrity-check` skips the check).
 - **Embedded pictures**: FLACs whose embedded pictures plus padding exceed RED's 1 MiB limit are stripped, keeping the front cover as a file (`strip_oversized_pictures = false` under `[image]` only lists them). Scene releases are never changed.
 - **Tags and paths**: an ID3 tag inside a FLAC is stripped (scene releases only get a warning); an uncompressed FLAC and an MP3 with a filled-in ID3v1 tag next to a blank ID3v2 tag get a warning. Paths are measured against each tracker's limit (RED 180 characters, OPS 255).
-- **Media source**: detected from the files when they prove it (a CD ripper's log, a store URL or store-only tag) and offered as the default answer to the source question.
+- **Media source**: detected from the files when they prove it (a CD ripper's log, a store URL or store-only tag) and offered as the default answer to the source question. Since 0.20.0 a store URL counts only when it names a release or track page (an Apple Music `/song/` page too), not an artist or label page.
 - **Ripper and store markers**: a warning when a file's tags name a ripper or a store that its audio contradicts.
 - **Frequency analysis**: before the lossy-master question, each track is measured for the marks a lossy encoder leaves (a brick-wall lowpass, highs that flip between content and silence). When a track carries them, "yes" becomes the question's default, and the question is asked even with `-yyy`. It is a measurement, not a verdict: high-bitrate AAC can leave neither mark. `salmon specs` prints the same analysis.
 - **Do-Not-Upload lists**: salmon ships a copy of RED's and OPS's lists (fakes, unreleased albums, bootlegs, some whole discographies and labels; some entries only for WEB). A listed release is never uploaded to that tracker, `-yyy` included: salmon names the entry and why, and the run goes on to the other trackers. A legitimate copy needs that tracker's staff approval first. The lists are updated with salmon's releases.
 - **16-bit files above 48 kHz**: OPS refuses them, so the upload to OPS is skipped (the other trackers go on); RED can trump them, so it gets a warning and the upload goes on.
 - **Dupes and requests**: the tracker is searched for an existing group, similar recent uploads and open requests. The searches after the metadata review use the title and artists as you edited them. A torrent in the same edition with a different catalogue number is still shown as a dupe risk, since sites and uploaders write catalogue numbers differently.
+
+### How retagging pairs files with the tracklist
+
+Since 0.20.0, `salmon up` and `salmon tag` pair your files with the source's tracklist by content, then by order:
+
+1. **ISRC**, then **exact title**, then the file's title as whole words of the track's ("Django" fits "Django (Original Mix)"). When two tracks fit one title, such as an Original Mix and an Extended Mix, the durations decide. A duration alone never places a file.
+2. Files nothing placed are paired by order: their DISCNUMBER and TRACKNUMBER tags when they line up with the tracklist (one disc on either side, or the same number of tracks per disc), else one folder per disc, else file names, but only names that start with a number.
+3. When your files all carry their own track numbers, salmon keeps them unless an ISRC or an exact title says a file is another track. Then it lists the moves and asks, defaulting to no. Declining, or `-yyy`, skips the retag instead of moving files.
+
+When nothing settles the order (unnumbered names with no usable track tags, or two same-title files only their durations tell apart), salmon refuses to retag and asks you to fix the DISCNUMBER and TRACKNUMBER tags or number the files. It also refuses rather than put two files in one track's place.
 
 ### Albums in your library (`library_dirs`)
 
@@ -103,7 +114,7 @@ DIC support follows chodeus's fork and has not been checked against DIC itself y
 
 ### Uploading only transcodes (`--skip-flac-upload`)
 
-`salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice. Since 0.19.0 the same goes for the conversions offered after a normal FLAC upload into an existing group.
+`salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice. Since 0.19.0 the same goes for the conversions offered after a normal FLAC upload into an existing group. Since 0.20.0, after salmon's own FLAC upload, a format counts as held only in the edition the site filed that FLAC under (year, edition title, label and catalogue number, ignoring case and punctuation); `--skip-flac-upload` keeps the rule above.
 
 ## Setup and Updating
 
@@ -113,6 +124,7 @@ All of the different configuration options can be found [here](https://github.co
 
 The changes in each version are listed on the [releases page](https://github.com/smokin-salmon/smoked-salmon/releases); read its "Behaviour changes" section before updating. Recent ones:
 
+- **0.20.0**: retagging pairs files with the tracklist by ISRC and title, and asks before moving a numbered file (`-yyy` skips the retag); unnumbered file names are no longer a track order; `salmon up --skip-search`; `catbox_userhash` under `[image]`; `clean_tmp_dir` leaves a running salmon's files alone; salmon never deletes a conversion folder it made; `DUPE RISK` after a FLAC upload goes by the edition the site filed it under; an artist or label page in the tags no longer suggests WEB.
 - **0.19.0**: albums that share files through a hardlink or symlink are copied before salmon changes anything; `salmon web` lists the newest folders first and remembers the upload page's options; `strip_ep_from_title` under `[upload.formatting]`; an upload the tracker took is kept when a later step fails; conversions the edition already holds are left out of the default after a FLAC upload; salmon no longer deletes a `Spectrals` folder it did not make, or the download folder through an empty folder name.
 - **0.18.0**: FLAC and MP3 tags hold one `GENRE` value per genre and a new `ARTISTS` tag listing the track's main artists and guests (`ARTIST` is unchanged); Discogs tagging no longer adds an artist twice when the release credits them under another name; cross-upload from RED to DIC fetches RED-hosted images with your API key, no session cookie needed.
 - **0.17.0**: FLAC tag names are written in uppercase; `conversions` under `[upload]` and `salmon up --conversions` choose the conversions made by default; unknown config keys are named at startup; Discogs artist fixes; cross-upload from RED to DIC fetches RED-hosted images with your RED session cookie; names are resolved through the system (fixes `Could not contact DNS servers` on Linux).
