@@ -1,6 +1,6 @@
 # Setups
 
-Where salmon reads an album from, where it puts what it makes, and what is left behind, for the three usual
+Where salmon reads an album from, where it puts what it makes, and what is left behind, for the four usual
 setups. Each setting is described in full on [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration).
 
 Whatever the setup, `salmon up` puts the album it uploads in `download_directory` under its new name
@@ -131,6 +131,28 @@ without `library_dirs`.
 `library_dirs` must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, nor be inside
 `download_directory` or `tmp_dir`.
 
+## 4. Seeding your library as it is
+
+Your albums already sit in one folder, named the way you want, and you want to seed them from there without a
+second copy (for example on mergerfs or SnapRAID, where hardlinks are not an option). Make that folder
+`download_directory`, and leave `library_dirs` unset:
+
+```toml
+[directory]
+download_directory = '/data/music'   # your library, each album directly inside it
+tmp_dir = '/data/scratch'            # optional: spectrals outside the album folders
+```
+
+When salmon offers a new folder name, answer **n**: the album already has its final name directly in
+`download_directory`, so nothing is copied and the client seeds it where it is. `-yyy` accepts the new name, so
+run without it, or set `folder_template` to the names you already use.
+
+- salmon writes to the album itself (tags, a missing cover, oversized embedded pictures): that is what gets
+  uploaded and seeded, so don't retag it afterwards.
+- Conversions (MP3, 16-bit) are made in `download_directory` too, next to your albums.
+- Only albums directly inside `download_directory` are seeded in place. With an `Artist/Album` layout, each
+  album is copied to `download_directory/<new name>`.
+
 ## What you clean up yourself
 
 | Setup | Folder you started from | Renamed folder and conversions in `download_directory` |
@@ -138,3 +160,4 @@ without `library_dirs`.
 | 1. Same machine | Removed with `remove_source_dir`, unless it shares files with another folder | Seeded: keep |
 | 2. rclone seedbox | Removed with `remove_source_dir`, unless it shares files with another folder | Left: delete once seeding, or keep to cross-upload |
 | 3. Library album | Never touched | As in 1 or 2 |
+| 4. Library as `download_directory` | Seeded where it is | Conversions next to your albums: keep |
