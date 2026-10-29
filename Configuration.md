@@ -151,7 +151,7 @@ Remove a tracker's section entirely to disable it.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. |
+| `session` | String | **Required** | Session cookie for authentication. Log in to the tracker with "Remember Me" checked, open Developer Tools → Application → Cookies, and copy the `session` cookie value. Encoded (`%2F`...) or decoded form both work. On RED, if salmon runs on another machine (a seedbox or remote server), copy the cookie from a login made through that machine's connection, for example a browser using `ssh -D` as a SOCKS proxy: RED ends a session that is used from a second IP, which logs you out everywhere. OPS doesn't do this. |
 | `api_key` | String | `null` | Tracker API key, with upload privileges. When set, API requests and uploads use it instead of the session cookie. The cookie is still needed for site pages (log checks, and RED uploads with a log, which go through the upload page). Required for the `red` image host. Cross-upload downloads the source `.torrent` through the API when it is set. DIC takes no API keys: since 0.15.0 `[tracker.dic] api_key` is ignored with a warning, and DIC uses the session cookie. |
 | `dottorrents_dir` | Path | `null` | Tracker-specific `.torrent` output directory. Overrides the global `dottorrents_dir` for this tracker only. |
 
