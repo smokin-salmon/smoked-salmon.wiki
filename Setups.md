@@ -130,10 +130,13 @@ name, and the upload works on the copy. The original is never retagged, renamed 
 `remove_source_dir` says. The copy is then seeded as in setup 1, or copied to the seedbox as in setup 2.
 
 An album that shares files with another folder through a hardlink or symlink gets the same treatment, with or
-without `library_dirs`.
+without `library_dirs`. So does an album reached through a symlinked folder inside a library, such as
+`/data/music/Artist` linking to another disk (since 0.22.0).
 
 `library_dirs` must not contain `download_directory`, `dottorrents_dir` or `tmp_dir`, nor be inside
-`download_directory` or `tmp_dir`.
+`download_directory` or `tmp_dir`. Each path counts as written: since 0.22.0, a `download_directory`,
+`dottorrents_dir` or `tmp_dir` inside a library is refused even when it is a symlink to a folder outside, as salmon
+would write through a folder that appears in the library. Move it out of the library.
 
 ## 4. Seeding your library as it is
 
