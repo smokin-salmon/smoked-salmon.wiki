@@ -235,7 +235,7 @@ browser interface, which you can run as a long-lived service: see [Web Interface
 for its compose service. When `up` reaches spectral review, it starts the
 spectrals web page itself (port `55110` by default) and stops it when you continue. With
 `--network=host` the page is reachable from your browser; set `display_host` under
-`[upload.web_interface]` to the host's address so the printed link works.
+`[upload.spectrals_viewer]` to the host's address so the printed link works.
 
 > **Upgrading from 0.10.x:** if you kept a container running with the old `command: web` on port 55110, stop and remove
 > it. It holds port 55110 and never shows the spectrals of an `up` run ([#426](https://github.com/smokin-salmon/smoked-salmon/issues/426)).
@@ -245,7 +245,8 @@ spectrals web page itself (port `55110` by default) and stops it when you contin
 1. **Prepare your config file.** Copy the contents of
    [`config.default.toml`](https://github.com/smokin-salmon/smoked-salmon/blob/master/src/salmon/data/config.default.toml)
    to `config.toml` in a directory on your host (e.g. `/path/to/config/config.toml`) and edit it
-   with your API keys and preferences. This directory is mounted at `/config` in the container. If you
+   with your folders and tracker cookies. Every other setting is documented, commented out with its default, in
+   [`config.reference.toml`](https://github.com/smokin-salmon/smoked-salmon/blob/master/src/salmon/data/config.reference.toml). This directory is mounted at `/config` in the container. If you
    use rclone, copy your rclone config (`rclone config file` prints its path) into the same directory as
    `rclone.conf`. See the [Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration) page.
 

@@ -3,14 +3,14 @@ runs the same checks, asks the same questions (in the page) and sends the same t
 CLI cannot do, and the CLI keeps working as before.
 
 It is not the spectral viewer that `salmon up` opens during spectral review (port 55110, see
-[Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration#web-interface-settings-uploadweb_interface)): that one is unchanged.
+[Configuration](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration#spectrals-viewer-settings-uploadspectrals_viewer)): that one is unchanged.
 
 ## Pages
 
 | Page | What it runs |
 |------|--------------|
-| Dashboard | The salmon version, which tools (`flac`, `sox`, `lame`, ...) are installed, free space in your folders, and a tracker connection check (`salmon checkconf`) that runs only when you press its button |
-| Upload | `salmon up`, with its options, dry run and "answer with defaults" |
+| Dashboard | The salmon version, which tools (`flac`, `sox`, `lame`, ...) are installed, free space in your folders, the config warnings salmon printed at start (since 0.21.0), and a tracker connection check (`salmon checkconf`) that runs only when you press its button |
+| Upload | `salmon up`: Folder, Trackers, Source, Store link, Conversions and the mode (upload the FLAC, or transcodes only into a group), with every other option folded into Overrides (since 0.21.0) |
 | Spectrals | `salmon specs`: make and view an album's spectrals, discard them, upload them to a tracker's spectrals host |
 | Checks | `salmon check all`; pick trackers to add the dupe search |
 | Convert | `salmon transcode`, `salmon downconv`, `salmon compress` |
@@ -19,6 +19,8 @@ It is not the spectral viewer that `salmon up` opens during spectral review (por
 | Tools | `salmon descgen` (description generator) and `salmon images up` (image uploads) |
 | Cross-upload | `salmon cross-upload`, from torrent IDs or URLs |
 | Jobs | Every job with its live log, the question it waits on, and a cancel button |
+
+Since 0.21.0 the questions an ordinary upload asks (the existing group, the metadata results, lossy master, spectral IDs, the field to edit, upload or re-run, requests, conversions, the next tracker) are buttons, checkboxes and cards instead of a text box. The spectrals question shows one spectral at a time (Previous / Next, arrow keys, Enter for Done), with a toggle back to the grid. Source is preset from the files, else from a `[WEB FLAC]`-style bracket in the folder name, and says why. The ticked trackers are final: a web upload never asks which tracker.
 
 Albums are picked with a folder browser that shows `download_directory` and `library_dirs`, and nothing outside them. To pick new albums and still have salmon remove them after the upload, keep them in a folder inside `download_directory` (see [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups)).
 Since 0.19.0:
@@ -29,6 +31,7 @@ Since 0.19.0:
 - The path box starts with `download_directory`, so pasting an album folder's name after it is enough (except
   Cross-upload's optional album folder, which starts empty).
 - `download_directory` and the `library_dirs` folders themselves are never offered as an album; the folders in them are.
+- Since 0.21.0, a filter field narrows the listed folders as you type.
 
 The Upload page remembers, in the browser, Auto-rename, Spectrals after upload, Recompress FLACs, Essential files only,
 Scene release, -yyy and the trackers you picked. They are saved when you press Start, and "Reset to defaults" forgets

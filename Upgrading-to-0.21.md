@@ -6,6 +6,7 @@ If you set both the old and the new name, salmon refuses to start: remove the ol
 
 | Old key (section) | New key (section) |
 |---|---|
+| `default_tracker = "RED"` in `[tracker]` | `default_trackers = ["RED"]` in `[tracker]`, a list: without `-t`, `salmon up` uploads to each in order, then offers your other trackers |
 | `host` in `[upload.web_interface]` | `host` in `[upload.spectrals_viewer]` |
 | `port` in `[upload.web_interface]` | `port` in `[upload.spectrals_viewer]` |
 | `display_host` in `[upload.web_interface]` | `display_host` in `[upload.spectrals_viewer]` |

@@ -11,9 +11,11 @@ A `config.toml` placed in the project root directory (for development purposes) 
 
 When the `SALMON_CONFIG_DIR` environment variable is set and `$SALMON_CONFIG_DIR/config.toml` exists, salmon uses that file. The Docker image sets it to `/config` (since 0.15.0).
 
-On first run, smoked-salmon offers to create `config.toml` from the default template; edit it as
-needed. `salmon checkconf --reset` replaces your config with the default template, after backing
-up the current one.
+With no config, in a terminal, salmon asks for your two folders, your trackers and their cookies (and API keys), writes a short `config.toml` and offers a connection check (since 0.21.0). Without a terminal (Docker without `-it`), it copies the short template and says what to fill in. `salmon checkconf --reset` replaces your config with the short template, after backing up the current one.
+
+The short template (`config.default.toml`) holds only what a new user usually sets. Every setting is documented, commented out with its default, in `config.reference.toml`, shipped beside it (since 0.21.0). Its section headers are not commented, so a key you uncomment always lands in the right section.
+
+Since 0.21.0 some keys moved or were renamed: an old name still works in 0.21 with a warning, and stops salmon from 0.22.0. See [Upgrading to 0.21](https://github.com/smokin-salmon/smoked-salmon/wiki/Upgrading-to-0.21).
 
 Use `salmon checkconf` to verify tracker connections after editing your config. It starts by printing which config file it reads.
 
@@ -50,7 +52,7 @@ Use `salmon health` to check that all required CLI dependencies are installed.
 | `catbox_userhash` | String | `null` | Optional. Your catbox.moe userhash (catbox.moe → My Account): images go to your catbox account instead of being uploaded anonymously. Hidden in what `salmon web` shows, like the other image host keys. Since 0.20.0. |
 | `default_spectral_ids` | String | `null` | Default answer to "What spectral IDs would you like to upload?": `"*"` all, `"+"` a random selection, `"0"` none. Unset: salmon picks a default from context. |
 | `remove_auto_downloaded_cover_image` | Boolean | `false` | Remove the cover file salmon added to the folder (downloaded from the metadata source, or taken from the FLACs' embedded front cover when there was nothing to download) once it is uploaded. Scene uploads always remove it. |
-| `auto_compress_cover` | Boolean | `false` | Embed the folder's cover into FLACs that have no picture, shrunk to a JPEG under RED's 1 MiB limit when it is too big (transparency becomes white). Not for scene releases. |
+| `embed_missing_cover` | Boolean | `true` | Embed the folder's cover in every FLAC that has no picture, before the torrents are made, shrunk to a JPEG under RED's 1 MiB limit when it is too big (transparency becomes white). A missing cover is downloaded from the metadata first. FLACs that already have a picture, and the cover file itself, are never changed; scene releases are never touched. `false` keeps the files as they are. Since 0.21.0, on by default (it was `auto_compress_cover`, off by default). |
 | `strip_oversized_pictures` | Boolean | `true` | Before an upload, remove the embedded pictures from FLACs whose pictures plus padding exceed RED's 1 MiB limit, keeping 8 KiB of padding and saving the front cover as `cover.jpg`/`cover.png` if the folder has no cover file. The audio is not changed and scene releases are never touched. `false` only lists the files. Since 0.14.0. |
 
 > **Notes:**
@@ -142,7 +144,8 @@ Remove the section to disable it. After the first login, salmon keeps its Beatpo
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `default_tracker` | String | `null` | Code of the default tracker to use when not specified with `-t`. Options: `"RED"`, `"OPS"`, `"DIC"`. If unset and multiple trackers are configured, you will be prompted to choose. |
+| `default_trackers` | List[String] | `[]` | Trackers `salmon up` uploads to without `-t`, in this order and without asking, e.g. `["RED", "OPS"]`. After the last one it offers your other trackers if `multi_tracker_upload` is on. Each must be `"RED"`, `"OPS"` or `"DIC"` with its `[tracker.x]` section. Empty: salmon asks which tracker when several are configured. salmon web ticks these on the Upload form when it remembers no earlier choice. Since 0.21.0 (it was `default_tracker`, one tracker). |
+| `debug_connection` | Boolean | `false` | Print full HTTP requests and responses from tracker connections (useful for diagnosing login/API issues). Your session cookie, API key, authkey and passkey are shown as `[REDACTED]`. Since 0.21.0 (it was `debug_tracker_connection` under `[upload]`). |
 
 ### Per-Tracker Settings
 
@@ -182,6 +185,7 @@ Multiple seedbox entries can be defined as a TOML array of tables (using `[[seed
 | `torrent_client` | String | `""` | Torrent client connection URL in libtc format (see below). |
 | `label` | String | `""` | Category/label applied to torrents in the download client. |
 | `add_paused` | Boolean | `false` | If `true`, torrents are added to the client in paused state. |
+| `remove_local_after_copy` | Boolean | `false` | rclone only. After `salmon up`, remove the release folder from `download_directory` once every seedbox that took it copied it and added its torrents, nothing seeds it from `download_directory`, and every torrent made from it seeds on some seedbox. A `local` seedbox with this key is refused at start. salmon prints each folder it removed, and why it kept any. Leave this off if a torrent client watches `dottorrents_dir` or otherwise seeds from `download_directory`, and if you cross-upload later: `salmon cross-upload` reads the files from `download_directory`. Since 0.21.0. |
 
 `salmon checkconf --seedbox` logs in to each torrent client and lists each rclone remote
 (`rclone lsd <remote>:`), so it catches wrong credentials and broken remotes, not only typos.
@@ -225,12 +229,11 @@ add_paused = false
 | `prompt_puddletag` | Boolean | `false` | Prompt to open files in PuddleTag for manual tag editing during upload. |
 | `log_dupe_tolerance` | Float (0.0–1.0) | `0.5` | Similarity threshold for flagging a recent upload from the site log as a possible duplicate. The titles must also share a word, so a shared artist alone is not enough. |
 | `windows_use_recycle_bin` | Boolean | `true` | On Windows, send deleted files to the Recycle Bin instead of permanent deletion. |
-| `multi_tracker_upload` | Boolean | `true` | After completing an upload to one tracker, offer to upload to other configured trackers as well. Trackers named with `salmon up -t RED,OPS` are each uploaded to, in that order and without asking, whatever this says. |
-| `debug_tracker_connection` | Boolean | `false` | Print full HTTP requests and responses from tracker connections (useful for diagnosing login/API issues). Your session cookie, API key, authkey and passkey are shown as `[REDACTED]`. |
+| `multi_tracker_upload` | Boolean | `true` | After the uploads of a run without `-t` (to `default_trackers`, or the tracker salmon asked for), offer to upload to the other configured trackers. Trackers named with `salmon up -t` (or ticked in salmon web) are final, even just one: each is uploaded to, in that order and without asking, and no other is offered (since 0.21.0; before, a single `-t` still offered the others). |
 | `update_notification` | Boolean | `true` | Check GitHub for a newer version of smoked-salmon on each run and notify if one is available. |
 | `update_notification_verbose` | Boolean | `true` | When an update is available, display the changelog between your local version and the latest release. |
-| `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. It never bypasses the Do-Not-Upload lists or OPS's refusal of 16-bit files above 48 kHz, and the lossy-master question is still asked when the frequency analysis finds a lossy encoder's marks. |
-| `conversions` | List | `["24bit", "16bit", "320", "V0"]` | The conversions `salmon up` selects by default after a FLAC upload, and makes with `-yyy` or `yes_all`: `"24bit"` and `"16bit"` (lossless downconversions), `"320"` and `"V0"` (MP3). `[]` selects none. Every possible conversion is still listed at the prompt and can be picked by number. `salmon up --conversions` overrides it for one run. Since 0.17.0. |
+| `yes_all` | Boolean | `false` | Automatically answer "Yes" to all interactive prompts. Enables faster batch uploads but bypasses safety checks. **Use with caution.** Since 0.21.0 it also accepts the retag, rename and folder name questions (the changes are printed first), and answers the spectral IDs question as an empty answer would (`default_spectral_ids`, else a random third, all for a lossy master) instead of all. The folder check's questions (forbidden or invisible characters, `@eaDir`, unapproved extensions) do not take it yet. Since 0.11.0 it does not upload a new group without a cover: that tracker is skipped instead. It never bypasses the Do-Not-Upload lists or OPS's refusal of 16-bit files above 48 kHz, and the lossy-master question is still asked when the frequency analysis finds a lossy encoder's marks. |
+| `conversions` | List | `["24bit", "16bit", "320", "V0"]` | The conversions `salmon up` selects by default after a FLAC upload, and makes with `-yyy` or `yes_all`: `"24bit"` and `"16bit"` (lossless downconversions), `"320"` and `"V0"` (MP3). Every possible conversion is still listed at the prompt and can be picked by number. `[]` makes none, without asking (since 0.21.0). `salmon up --conversions` (or the Conversions field in salmon web) overrides it for one run, and is final: salmon makes exactly those and asks nothing about conversions (since 0.21.0). Since 0.17.0. |
 | `mqa_check_all_tracks` | Boolean | `true` | Check every FLAC file for an MQA marker before uploading. `false` checks only the first file: faster, but MQA on another track is missed. `--skip-mqa` skips the check. Since 0.14.0 (before, only the first file was checked). |
 | `upload_to_seedbox` | Boolean | `true` | Transfer files and inject torrents to configured seedboxes after a successful upload. |
 | `torrent_name_normalization` | String | `""` | Normalize file names in generated .torrent files to `"NFC"` or `"NFD"`. The form must match the file names your torrent client seeds. rclone copies names as they are unless `extra_args` has `--local-unicode-normalization`, which converts to NFC only (the destination folder's name too), and a local client on Linux compares names byte for byte. salmon warns when a seedbox gets this tracker's torrents but cannot match the normalized names. Two file names that become the same once normalized are refused before the upload. `""` (or `"none"`) leaves names as they are on disk. |
@@ -244,6 +247,8 @@ add_paused = false
 | `limit` | Integer | `3` | Maximum number of results shown per metadata source during the metadata selection step. |
 | `excluded_labels` | List[String] | `["edm comps"]` | Record labels excluded from metadata search results. |
 | `blacklisted_genres` | List[String] | `["Soundtrack", "Asian Music"]` | Genres that are filtered out or replaced during metadata processing. |
+| `preferred_sources` | List[String] | `[]` | Stores whose results are listed first, in this order, and marked "preferred", wherever salmon lists store results (`salmon up`, `salmon metas`, salmon web's question and Search page): any of `"Bandcamp"`, `"MusicBrainz"`, `"Apple Music"`, `"Discogs"`, `"Beatport"`, `"Qobuz"`, `"Tidal"`, `"Deezer"`. The result numbers follow the listing, so the number you type is still the one printed. Since 0.21.0. |
+| `skipped_sources` | List[String] | `[]` | Stores salmon never searches for metadata, so never shows: the same names. A store cannot be in both lists. Since 0.21.0. |
 
 ---
 
@@ -253,7 +258,7 @@ add_paused = false
 |--------|------|---------|-------------|
 | `folder_template` | String | `"{artists} - {title} ({year}) [{source} {format}]"` | Template for the output folder name. See [Template Keys](#template-keys) below. The name must be one folder: since 0.19.0 a name holding `/`, an empty name, `.`, `..`, or a name with no visible character is refused. |
 | `file_template` | String | `"{tracknumber}. {artist} - {title}"` | Template for individual audio file names. See [Template Keys](#template-keys) below. |
-| `remove_source_dir` | Boolean | `false` | Delete the folder you started from once it has been copied or hardlinked to its new name in `download_directory`. Never applies to an album in `library_dirs`, to one that shares files with another folder through a hardlink or symlink (since 0.19.0), to the folder given to `--skip-flac-upload`, or to a `--dry-run`: all of these work on a copy. Since 0.17.0 salmon says when it removes the folder, and why when it keeps it. The renamed folder in `download_directory` is never removed, even after an rclone seedbox copy. See [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups). |
+| `remove_source_dir` | Boolean | `false` | Delete the folder you started from when the run ends, after an upload. A run that uploads nothing, or is aborted, keeps it. Since 0.21.0 (before, it was deleted at the folder rename, so a run stopped later left the album only under its new name). `salmon tag` removes it when it has renamed the folder. Never applies to an album in `library_dirs`, to one that shares files with another folder through a hardlink or symlink (since 0.19.0), to the folder given to `--skip-flac-upload`, or to a `--dry-run`: all of these work on a copy. Since 0.17.0 salmon says when it removes the folder, and why when it keeps it. The renamed folder in `download_directory` is never removed, even after an rclone seedbox copy. See [Setups](https://github.com/smokin-salmon/smoked-salmon/wiki/Setups). |
 | `split_multi_disc_into_folders` | Boolean | `true` | Multi-disc releases: `true` puts each disc's tracks in its own folder (`CD01`, `CD02`; `LP01` for vinyl, `Part01` otherwise). `false` keeps every track in the release folder, numbered `<disc>.<track>` (`1.01`, `2.01`) through `{tracknumber}`, and adds the disc number to the other files moved out of a disc folder (`rip.2.log`). |
 | `no_artist_in_filename_if_only_one_album_artist` | Boolean | `true` | When all tracks share the same album artist, use `one_album_artist_file_template` instead of `file_template`. |
 | `one_album_artist_file_template` | String | `"{tracknumber}. {title}"` | Alternative file name template used when all tracks share a single album artist. |
@@ -265,6 +270,9 @@ add_paused = false
 | `strip_useless_versions` | Boolean | `true` | Remove redundant version descriptors like "Original Mix" from track titles. |
 | `strip_ep_from_title` | Boolean | `true` | Remove a bare "EP" that ends a release title (`Space EP` becomes `Space`). `false` keeps it, as it is often part of the release's name. A store's own marker (`Space - EP`, `Space (EP)`) is removed either way, and an "EP" inside a title (`The EP Sessions`) is kept either way. Since 0.19.0. |
 | `add_edition_title_to_album_tag` | Boolean | `true` | Append the edition title (e.g. "Remastered") to the album tag (e.g. `Album (Remastered)`). |
+| `review_as_comment_tag` | Boolean | `true` | Write the album review/comment into the `comment` tag of each audio file. Under `[upload.formatting]` since 0.21.0 (it was under `[upload.description]`). |
+| `empty_track_comment_tag` | Boolean | `true` | Clear the per-track `comment` tag before upload. Under `[upload.formatting]` since 0.21.0 (it was under `[upload.description]`). |
+| `fullwidth_replacements` | Boolean | `false` | Replace OS-reserved characters with their Unicode fullwidth equivalents (e.g. `:` → `：`) in descriptions and file names, instead of using `blacklisted_substitution`. Under `[upload.formatting]` since 0.21.0 (it was under `[upload.description]`). |
 
 ### Template Keys
 
@@ -301,11 +309,9 @@ add_paused = false
 | `bitrates_in_t_desc` | Boolean | `false` | Include per-track bitrate information in the torrent description. |
 | `include_tracklist_in_t_desc` | Boolean | `false` | Include a full tracklist with timestamps in the torrent description. |
 | `copy_uploaded_url_to_clipboard` | Boolean | `false` | Copy the torrent permalink or spectral URLs to the clipboard after upload. **Do not enable over SSH.** |
-| `review_as_comment_tag` | Boolean | `true` | Write the album review/comment into the `comment` tag of each audio file. |
-| `empty_track_comment_tag` | Boolean | `true` | Clear the per-track `comment` tag before upload. |
 | `icons_in_descriptions` | Boolean | `true` | Include source-specific icons in the release description (e.g. Bandcamp, Qobuz logos). |
 | `artist_tags_in_tracklist` | Boolean | `false` | Wrap artist names in `[artist][/artist]` BBCode in the group description's tracklist. |
-| `fullwidth_replacements` | Boolean | `false` | Replace OS-reserved characters with their Unicode fullwidth equivalents (e.g. `:` → `：`) in descriptions and file names, instead of using `blacklisted_substitution`. |
+| `lma_comment_in_t_desc` | Boolean | `false` | Include the full Lossy Master Approval report text in the release description. Under `[upload.description]` since 0.21.0 (it was under `[upload.compression]`). |
 
 ---
 
@@ -315,7 +321,6 @@ add_paused = false
 |--------|------|---------|-------------|
 | `flac_compression_level` | Integer (0–8) | `8` | FLAC encoder compression level. Higher values produce smaller files but take longer to encode. |
 | `compress_spectrals` | Boolean | `true` | Compress spectral PNG images with oxipng before uploading: `pyoxipng`, or the `oxipng` program when `pyoxipng` is not installed. On Python 3.14, which `pyoxipng` does not support, spectrals are uploaded uncompressed unless the `oxipng` program is on your PATH (see [Installation](https://github.com/smokin-salmon/smoked-salmon/wiki/Installation)). |
-| `lma_comment_in_t_desc` | Boolean | `false` | Include the full Lossy Master Approval report text in the release description. |
 | `use_upc_as_catno` | Boolean | `true` | Use the UPC/EAN barcode as the catalog number when no catalog number is found in metadata. |
 
 ---
@@ -327,11 +332,14 @@ add_paused = false
 | `check_requests` | Boolean | `true` | Search the tracker for open requests that match the release being uploaded. |
 | `always_ask_for_request_fill` | Boolean | `false` | Always prompt for a request ID/URL, even when no matching requests are found automatically. |
 | `check_recent_uploads` | Boolean | `true` | Check the tracker's recent upload history for possible duplicate releases before uploading. |
+| `confirm_new_group` | Boolean | `false` | Ask "upload to an existing group?" even when the group search and the recent-uploads check both ran and found nothing. With `false`, salmon prints `No group found on RED: new group` and goes on; the question is still asked when either check found something or could not run. Since 0.21.0 (before, it was always asked). |
 | `last_minute_dupe_check` | Boolean | `false` | Perform an additional duplicate check immediately before submitting the upload. |
 
 ---
 
-## Web Interface Settings `[upload.web_interface]`
+## Spectrals Viewer Settings `[upload.spectrals_viewer]`
+
+This section was `[upload.web_interface]` before 0.21.0; the old name still works in 0.21 with a warning.
 
 The spectrals web page is started by `up` when it reaches spectral review (unless
 `native_spectrals_viewer` is on), and stopped when you continue. It is not `salmon web`, the browser
@@ -342,7 +350,6 @@ interface, whose settings are under [`[web]`](#salmon-web-settings-web).
 | `host` | String | `"0.0.0.0"` | Address the web server binds to. Use `"127.0.0.1"` to only allow access from the same machine. |
 | `port` | Integer | `55110` | Port for the spectrals page. Must be between 1 and 65535. |
 | `display_host` | String | `"localhost"` | Host used in the printed link (`http://<display_host>:<port>/spectrals`). Set it to the server's address when salmon runs on another machine or in Docker, or to `""` to use `host`. |
-| `static_root_url` | String | `"/static"` | URL prefix for static assets. Change when using a custom nginx reverse proxy location block. |
 
 ---
 

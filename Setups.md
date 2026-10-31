@@ -17,7 +17,7 @@ salmon and the torrent client see the same disk (one machine, or a NAS). The cli
 download_directory = '/data/seeding'   # the folder your torrent client seeds from
 
 [upload.formatting]
-remove_source_dir = true               # remove the folder you started from once it is renamed
+remove_source_dir = true               # remove the folder you started from once the run has uploaded it
 
 # Optional: add the torrents to the client directly. Without a [[seedbox]], put the .torrent
 # files in a watch folder instead (dottorrents_dir).
@@ -43,7 +43,7 @@ What happens:
 1. Move the album into `/data/seeding/incoming/` (`mv`, or a plain copy).
 2. `salmon up /data/seeding/incoming/some\ album\ \[FLAC\]` (or pick it in `salmon web`).
 3. salmon hardlinks it to `/data/seeding/<new name>`, which is instant on the same disk, and works on that folder.
-4. With `remove_source_dir = true`, it removes `incoming/some album [FLAC]`. One copy is left, the one the
+4. With `remove_source_dir = true`, it removes `incoming/some album [FLAC]` when the run ends, after an upload (a run that uploads nothing, or is aborted, keeps it). One copy is left, the one the
    client seeds.
 
 The folder you started from is **kept** (salmon says why) when:
@@ -93,6 +93,10 @@ What happens:
 2. For each folder, it runs `rclone copy <folder> seedbox:/home/user/torrents/music/<folder name>`.
 3. It adds the torrent to the client with `directory` as the save path. If the copy failed, that torrent is not
    added.
+4. With `remove_local_after_copy = true` on the seedbox (since 0.21.0), it then removes the folder from
+   `download_directory`, when everything went right on every seedbox. Not with a client that watches
+   `dottorrents_dir`, and not if you cross-upload later: `salmon cross-upload` reads the files from
+   `download_directory`.
 
 Only the folder's name is taken from the local side: `download_directory` can be anywhere, and never appears in
 a path on the seedbox. It needs room for the album and its conversions, plus one more copy for library albums,
@@ -158,6 +162,6 @@ run without it, or set `folder_template` to the names you already use.
 | Setup | Folder you started from | Renamed folder and conversions in `download_directory` |
 |---|---|---|
 | 1. Same machine | Removed with `remove_source_dir`, unless it shares files with another folder | Seeded: keep |
-| 2. rclone seedbox | Removed with `remove_source_dir`, unless it shares files with another folder | Left: delete once seeding, or keep to cross-upload |
+| 2. rclone seedbox | Removed with `remove_source_dir`, unless it shares files with another folder | Left: delete once seeding, or keep to cross-upload; `remove_local_after_copy` removes it |
 | 3. Library album | Never touched | As in 1 or 2 |
 | 4. Library as `download_directory` | Seeded where it is | Conversions next to your albums: keep |
