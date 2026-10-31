@@ -138,6 +138,16 @@ Remove the section to disable it. After the first login, salmon keeps its Beatpo
 | `username` | String | `null` | Beatport account username. |
 | `password` | String | `null` | Beatport account password. |
 
+### Corrections `[metadata.corrections]`
+
+Optional. Corrections for what a store always gets wrong. salmon applies them once the stores' metadata is combined with the files' own: in `salmon up` and `salmon tag` (a search pick, a pasted link or `--skip-search`), and in salmon web, before the metadata review, so a correction can still be undone there for one release. `salmon descgen` applies them too. Since 0.22.0.
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `artists` | Table (String → String) | `{}` | An artist's name and the name salmon writes instead, e.g. `artists = { "Ryuichi Sakamoto" = "坂本龍一" }`. Applied in every role (main, guest, remixer, ...), in the release and in each track. Matched on the whole name, in any case, with outer spaces ignored; accents must match exactly. Names inside titles, such as a remixer's in "(... Remix)", are not changed. salmon refuses to start if a name or replacement is empty, or if one artist is named twice in two cases or spacings. |
+
+A credit that spells the replacement in another case or with other accents can still win, as salmon keeps the spelling with fewer capitals when it merges two spellings of one artist. List multiple spellings/capitalization/accents in order to have them all change.
+
 ---
 
 ## Tracker Settings `[tracker]`
@@ -246,7 +256,7 @@ add_paused = false
 |--------|------|---------|-------------|
 | `limit` | Integer | `3` | Maximum number of results shown per metadata source during the metadata selection step. |
 | `excluded_labels` | List[String] | `["edm comps"]` | Record labels excluded from metadata search results. |
-| `blacklisted_genres` | List[String] | `["Soundtrack", "Asian Music"]` | Genres that are filtered out or replaced during metadata processing. |
+| `blacklisted_genres` | List[String] | `["Soundtrack", "Asian Music"]` | Genres a store gives that salmon leaves out. Each is matched on the whole genre, in any case, as the store's parser gives it: some parsers already split or rename a combined genre (Qobuz's "Pop/Rock" arrives as Pop and Rock), the rest are split after this. Genres read from the files are kept. |
 | `preferred_sources` | List[String] | `[]` | Stores whose results are listed first, in this order, and marked "preferred", wherever salmon lists store results (`salmon up`, `salmon metas`, salmon web's question and Search page): any of `"Bandcamp"`, `"MusicBrainz"`, `"Apple Music"`, `"Discogs"`, `"Beatport"`, `"Qobuz"`, `"Tidal"`, `"Deezer"`. The result numbers follow the listing, so the number you type is still the one printed. Since 0.21.0. |
 | `skipped_sources` | List[String] | `[]` | Stores salmon never searches for metadata, so never shows: the same names. A store cannot be in both lists. Since 0.21.0. |
 
