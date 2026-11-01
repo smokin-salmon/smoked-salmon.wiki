@@ -235,7 +235,8 @@ add_paused = false
 | `simultaneous_threads` | Integer | `3` | Number of concurrent workers for spectral generation, transcoding, downconverting, and integrity checks. |
 | `user_agent` | String | `"salmon uploading tools"` | User-agent string used for HTTP requests. |
 | `default_editor` | String | `null` | Text editor for interactive JSON/text editing prompts. Accepts `"nano"`, `"vim"`, `"emacs"`, or any command available in PATH. Leave unset to use the system default. |
-| `native_spectrals_viewer` | Boolean | `false` | Use `feh` (Linux) to view spectrals natively instead of the built-in web interface. |
+| `native_spectrals_viewer` | Boolean | `false` | View spectrals natively instead of the built-in web interface: in the terminal itself when it speaks the Kitty graphics protocol (see `terminal_spectrals_viewer`), else `feh` (Linux), Quick Look (macOS) or the Windows viewer. |
+| `terminal_spectrals_viewer` | Boolean | `true` | With `native_spectrals_viewer`, a terminal that speaks the Kitty graphics protocol (kitty, Ghostty, WezTerm) shows the spectrals itself, a track at a time, over SSH too: ← → move between tracks, Enter goes on, q or Esc stops. tmux and screen fall back. `false` opens `feh` / Quick Look instead. (0.22.0) |
 | `feh_fullscreen` | Boolean | `true` | Open `feh` in fullscreen mode when viewing spectrals. |
 | `prompt_puddletag` | Boolean | `false` | Prompt to open files in PuddleTag for manual tag editing during upload. |
 | `log_dupe_tolerance` | Float (0.0–1.0) | `0.5` | Similarity threshold for flagging a recent upload from the site log as a possible duplicate. The titles must also share a word, so a shared artist alone is not enough. |
