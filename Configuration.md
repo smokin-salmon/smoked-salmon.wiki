@@ -305,7 +305,7 @@ add_paused = false
 | `{format}` | Audio format string (e.g. "FLAC", "24bit FLAC", "MP3 V0", "MP3 320") |
 | `{resolution}` | `24-96`, `16-48` and so on for lossless files that are not 16bit/44.1kHz; blank for lossy files, 16/44.1, and releases with mixed bit depths or sample rates. Pair it with `{source}` rather than `{format}`, which already says `24bit FLAC`: e.g. `[{source} FLAC {resolution}]`. Since 0.15.0. |
 
-A key the release has no value for is left out along with the brackets around it. A literal brace is doubled: `[{source} {format}] {{{catno}}}` gives `[CD FLAC] {82876 88125 2}`, and `[CD FLAC]` for a release without a catalog number.
+A key the release has no value for is left out with the brackets right around it, so give such a key a bracket group of its own: with no catalog number, `[{catno}]` disappears whole, but `[{source} {catno}]` gives `[CD`. A literal brace is doubled: `[{source} {format}] {{{catno}}}` gives `[CD FLAC] {82876 88125 2}`, and `[CD FLAC]` for a release without a catalog number.
 
 **File template** (`file_template`) supports these keys:
 
