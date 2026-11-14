@@ -4,6 +4,19 @@ While this script does automate much of the boring work associated with uploadin
 
 The dupe checking is not perfect. Specifically, it fails with special characters like umlauts. Please check those manually.
 
+## Exit codes
+
+Since 0.24.0, `salmon up` exits with:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `0` | Everything it set out to upload went up. A skipped tracker (`[s]kip`) counts. | Nothing. |
+| `1` | No tracker can have taken an upload. | A retry is safe; keep the album. |
+| `2` | A usage error (an unknown option, a missing argument). | Fix the command. |
+| `3` | A tracker may have taken an upload, or refused one: a torrent is up, an upload was refused, an outcome is unknown, or a seedbox copy or client add failed. | Don't retry the whole run, and don't delete the album. Check the tracker first. |
+
+A script that retries `salmon up` until it succeeds should stop on `3` and give up after a few `1`s. A `3` doesn't mean the source folder is still there: `remove_source_dir` may have removed it, and the renamed folder in `download_directory` holds the album (unless `remove_local_after_copy` moved it to the seedbox). Other commands exit `1` after "There was an error" or a missing dependency.
+
 ## Example search and upload process
 
 ```console

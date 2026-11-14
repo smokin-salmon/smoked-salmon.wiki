@@ -21,6 +21,8 @@ The following command-line tools must be available in your `PATH`:
 
 Run `salmon health` after installation to verify all required tools are detected.
 
+smoked-salmon needs **Python 3.13 or later** (since 0.24.0). `uv` and `pipx` download a suitable Python themselves.
+
 ---
 
 ## Quick Install (Recommended)
@@ -147,6 +149,12 @@ smoked-salmon is a command-line program: run every `salmon` command in a termina
 
 ```bash
 uv tool upgrade salmon
+```
+
+An install made on Python 3.11 or 3.12 fails to upgrade to 0.24.0 or later with `the current Python version (3.1x) does not satisfy Python>=3.13`. Upgrade it once with:
+
+```bash
+uv tool upgrade salmon --python 3.13
 ```
 
 ### Manual / development install
