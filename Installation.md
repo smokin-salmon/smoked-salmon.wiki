@@ -32,9 +32,15 @@ These steps use [`uv`](https://github.com/astral-sh/uv) to install smoked-salmon
 `pip` is **not recommended** because `uv` and `pipx` manage Python versions and isolate the
 installation from the system Python environment.
 
+The install lines below follow the `stable` branch, which moves only when a version is released. Without `@stable`, uv
+installs the development version, `master`, like the `:alpha` Docker image. To see which one you have, run
+`uv tool list --show-version-specifiers`: an install that shows salmon without `@stable` follows `master`. To switch it,
+run once: `uv tool install --force git+https://github.com/smokin-salmon/smoked-salmon@stable`. This takes you back to the latest
+release. Fixes merged since then come with the next one.
+
 > **Python 3.14:** if smoked-salmon runs on Python 3.14 (uv may pick it on a fresh install), spectral
 > images are uploaded uncompressed, because `pyoxipng` is not available for it. To have them
-> compressed, install with `uv tool install --python 3.13 git+https://github.com/smokin-salmon/smoked-salmon`
+> compressed, install with `uv tool install --python 3.13 git+https://github.com/smokin-salmon/smoked-salmon@stable`
 > instead, or install the `oxipng` program (winget, scoop, brew, apt, or its
 > [GitHub releases](https://github.com/oxipng/oxipng/releases)), which salmon uses when it finds it.
 
@@ -53,7 +59,7 @@ installation from the system Python environment.
 
 3. Install smoked-salmon from GitHub:
     ```bash
-    uv tool install git+https://github.com/smokin-salmon/smoked-salmon
+    uv tool install git+https://github.com/smokin-salmon/smoked-salmon@stable
     ```
 
 ### Windows
@@ -85,7 +91,7 @@ Run these commands in **PowerShell** (Start menu, "Windows PowerShell"), not in 
 
 4. Install smoked-salmon from GitHub:
     ```powershell
-    uv tool install git+https://github.com/smokin-salmon/smoked-salmon
+    uv tool install git+https://github.com/smokin-salmon/smoked-salmon@stable
     ```
     smoked-salmon has no window or Start menu entry: you type `salmon` in PowerShell (see Initial Setup below).
     If PowerShell says `salmon` is not recognized, run `uv tool update-shell`, then open a new PowerShell window.
@@ -110,7 +116,7 @@ Run these commands in **PowerShell** (Start menu, "Windows PowerShell"), not in 
 
 4. Install smoked-salmon from GitHub:
     ```bash
-    uv tool install git+https://github.com/smokin-salmon/smoked-salmon
+    uv tool install git+https://github.com/smokin-salmon/smoked-salmon@stable
     ```
 
 ---
@@ -150,6 +156,9 @@ smoked-salmon is a command-line program: run every `salmon` command in a termina
 ```bash
 uv tool upgrade salmon
 ```
+
+It keeps what you installed: an install made with `@stable` gets the latest release, one made without it gets the latest
+`master` (see above to switch).
 
 An install made on Python 3.11 or 3.12 fails to upgrade to 0.24.0 or later with `the current Python version (3.1x) does not satisfy Python>=3.13`. Upgrade it once with:
 
@@ -234,7 +243,7 @@ A Docker image is published per release on the GitHub Container Registry.
 # Stable release
 docker pull ghcr.io/smokin-salmon/smoked-salmon:latest
 
-# Alpha: built on every push to master (the same code as `uv tool install git+...`)
+# Alpha: built on every push to master (the same code as `uv tool install git+...` without `@stable`)
 docker pull ghcr.io/smokin-salmon/smoked-salmon:alpha
 ```
 
