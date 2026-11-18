@@ -155,4 +155,4 @@ For **Docker users**:
 docker pull ghcr.io/smokin-salmon/smoked-salmon:latest
 ```
 
-`uv tool upgrade salmon` picks up new commits on `master` too, since the recommended install is from the git repository.
+`uv tool upgrade salmon` keeps what you installed: an install made with `@stable` gets the latest release, one made without it gets the latest commits on `master` (see [Installation](Installation) to switch).
