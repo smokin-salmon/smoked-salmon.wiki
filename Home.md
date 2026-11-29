@@ -42,6 +42,7 @@ Commands:
 | `salmon up /path/to/album -s WEB --conversions 16bit` | Select only the 16-bit downconversion by default after the FLAC (`none`, `all`, or a list such as `16bit,V0`); overrides `conversions` under `[upload]` for this run |
 | `salmon up /path/to/album -s WEB -g GROUP_ID --skip-flac-upload` | The FLAC is already in that group: upload only transcodes of it |
 | `salmon up /path/to/album -s WEB --source-url URL --skip-search` | Take the metadata from that store page without searching the stores (since 0.20.0); with no usable URL, or when the page cannot be read, salmon says why and searches |
+| `salmon report 123456 --tracker RED` | Prepare and send a lossy approval report for your own FLAC upload, after the upload (since 0.25.0; see [below](#reporting-a-lossy-master-after-the-upload-salmon-report)) |
 | `salmon cross-upload 123456 RED OPS` | Upload a torrent that is on RED to OPS, from the files you already seed |
 | `salmon check all /path/to/album -t RED,OPS` | Run every check on a folder and print a verdict per check and tracker, without uploading |
 | `salmon specs /path/to/album` | Generate and view spectrals for a folder, with the frequency analysis |
@@ -70,6 +71,9 @@ Commands:
 - **Do-Not-Upload lists**: salmon ships a copy of RED's and OPS's lists (fakes, unreleased albums, bootlegs, some whole discographies and labels; some entries only for WEB). A listed release is never uploaded to that tracker, `-yyy` included: salmon names the entry and why, and the run goes on to the other trackers. A legitimate copy needs that tracker's staff approval first. The lists are updated with salmon's releases.
 - **16-bit files above 48 kHz**: OPS refuses them, so the upload to OPS is skipped (the other trackers go on); RED can trump them, so it gets a warning and the upload goes on.
 - **Dupes and requests**: the tracker is searched for an existing group, similar recent uploads and open requests. The searches after the metadata review use the title and artists as you edited them. A torrent in the same edition with a different catalogue number is still shown as a dupe risk, since sites and uploaders write catalogue numbers differently.
+- **The group's editions**: since 0.25.0, uploading into an existing group, salmon reads the editions it holds. When one names the same release in other words (same year, the same label and catalogue number written differently, a UPC against its EAN-13), salmon shows both and asks "Use RED's edition fields?" (default yes, `-yyy` included), so the site doesn't file a second edition.
+- **DSD**: since 0.25.0, `.dsf` and `.dff` albums are tagged, checked and uploaded to RED as DSD (DSD64 to DSD512), without transcodes. DSD has no checksum, so the integrity check compares each file's headers with its size. OPS takes no DSD, and DIC isn't known to, so salmon refuses DSD there before sending anything. `salmon transcode` and `salmon downconv` refuse a DSD folder.
+- **Notes for the torrent description**: since 0.25.0, after the metadata review, salmon asks once per run "Would you like to add notes to the torrent description?" (default no, not asked under `-yyy`). What you write goes at the top of every torrent description of the run, conversions included; the group description never carries it.
 
 ### How retagging pairs files with the tracklist
 
@@ -116,6 +120,23 @@ DIC support follows chodeus's fork and has not been checked against DIC itself y
 ### Uploading only transcodes (`--skip-flac-upload`)
 
 `salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice. Since 0.19.0 the same goes for the conversions offered after a normal FLAC upload into an existing group. Since 0.20.0, after salmon's own FLAC upload, a format counts as held only in the edition the site filed that FLAC under (year, edition title, label and catalogue number, ignoring case and punctuation); `--skip-flac-upload` keeps the rule above.
+
+### Uploading only what the edition is missing
+
+Since 0.25.0, when a tracker's edition already holds the format you upload, the group question offers "upload only the [m]issing formats", and it is the default there, `-yyy` included (before 0.25.0, `-yyy` aborted). Abort (`a`) stays available by hand.
+
+- When something is missing, your source is not uploaded to that tracker. Each conversion the edition lacks is made from your files and filed as a transcode of the torrent the site holds, as `--skip-flac-upload` does. salmon prints one line for each format it skips, naming the tracker, the format and the torrent that holds it.
+- When nothing is missing (the source and every conversion the run makes by default), that tracker is skipped and the run goes on to the next one.
+- When several FLACs in the edition match, salmon asks which one the transcodes belong to; `-yyy` picks none and skips the tracker.
+- With `--spectrals-after`, a tracker that holds your source is skipped.
+
+### Reporting a lossy master after the upload (`salmon report`)
+
+Since 0.25.0, `salmon report 123456 --tracker RED` (or a RED or OPS torrent permalink) prepares the lossy approval report for a FLAC you uploaded, when the one at upload time was skipped or failed. It needs no local audio. RED picks Lossy WEB or Lossy Master from the torrent's media; OPS uses its one approval category.
+
+- It reports only the FLAC you pick, and only when your account uploaded it: salmon checks this with your session cookie and refuses otherwise. It never reports other formats or transcodes of it.
+- `--folder PATH` uploads spectrals of the album as evidence before you confirm. `--dry-run` previews the report without contacting the tracker.
+- You confirm the report before it is sent. salmon web has the same under **Tools → Lossy approval report**.
 
 ## Setup and Updating
 

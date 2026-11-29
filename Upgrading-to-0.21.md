@@ -1,4 +1,4 @@
-0.21 moves some config keys to where they belong and drops two that no longer do anything. Your config keeps working from 0.21 to 0.24: salmon reads each old name under its new one and prints a yellow warning at start naming the new key. **From 0.25.0, an old name stops salmon at start** with the same message, so rename the keys below before then. salmon never edits your config file.
+0.21 moves some config keys to where they belong and drops two that no longer do anything. From 0.21 to 0.24 an old name still worked: salmon read it under its new one and printed a yellow warning at start naming the new key. **Since 0.25.0, an old name stops salmon at start** with the same message: rename the keys below. salmon never renames them in your config file for you.
 
 If you set both the old and the new name, salmon refuses to start: remove the old one.
 

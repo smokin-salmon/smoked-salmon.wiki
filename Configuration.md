@@ -282,6 +282,7 @@ add_paused = false
 | `various_artist_threshold` | Integer | `4` | When the number of main artists reaches this threshold, replace the artist string with `various_artist_word`. The `ARTISTS` tag still lists each artist by name. |
 | `various_artist_word` | String | `"Various"` | The word used to represent multiple artists when the threshold is exceeded. |
 | `blacklisted_substitution` | String | `"_"` | Character used to replace OS-reserved characters (`:`, `?`, `*`, etc.) in file and folder names. |
+| `colon_as_dash` | Boolean | `true` | A subtitle colon (a colon followed by a space) becomes ` - ` in folder and file names: `Tin Cup: The Movie Soundtrack` gives `Tin Cup - The Movie Soundtrack`. Other colons (`12:34`, `Re:Stage`) get `blacklisted_substitution`. `false` uses `blacklisted_substitution` for every colon, as before 0.25.0 (`Tin Cup_ The Movie Soundtrack`). `fullwidth_replacements` wins when it is on. Since 0.25.0. |
 | `guests_in_track_title` | Boolean | `false` | If `true`, guest artists are appended to the track title (e.g. `Song Title (feat. Guest)`) instead of the artist field. The `ARTISTS` tag lists them either way. |
 | `strip_useless_versions` | Boolean | `true` | Remove redundant version descriptors like "Original Mix" from track titles. |
 | `strip_ep_from_title` | Boolean | `true` | Remove a bare "EP" that ends a release title (`Space EP` becomes `Space`). `false` keeps it, as it is often part of the release's name. A store's own marker (`Space - EP`, `Space (EP)`) is removed either way, and an "EP" inside a title (`The EP Sessions`) is kept either way. Since 0.19.0. |
@@ -420,7 +421,7 @@ section, or with an empty one, salmon connects directly.
 string (`""`) connects it directly:
 
 - Trackers: `red`, `ops`, `dic`
-- Metadata sources: `qobuz`, `tidal`, `bandcamp`, `deezer`, `beatport`, `discogs`, `apple_music`
+- Metadata sources: `qobuz`, `tidal`, `bandcamp`, `deezer`, `beatport`, `discogs`, `apple_music`, `musicbrainz` (also the Cover Art Archive's image list; since 0.25.0)
 - Image hosts: `catbox`, `imgbb`, `oeimg`, `ptscreens`, `ra` (the `red` image host uses the `red` tracker setting)
 
 Format: `scheme://[user:password@]host:port`, with scheme `http`, `socks4`, `socks4a`, `socks5` or
@@ -428,8 +429,12 @@ Format: `scheme://[user:password@]host:port`, with scheme `http`, `socks4`, `soc
 The proxy resolves the site names, so `socks4` works as `socks4a` and `socks5` as `socks5h`. An
 `http` proxy carries HTTPS through CONNECT; a proxy reached over TLS itself (`https://`) is not supported.
 
-Not proxied: the imgbox image host, MusicBrainz, cover image downloads, the AI review, torrent
+Not proxied: the imgbox image host, cover image downloads, the AI review, torrent
 clients and seedboxes, and the check for a new salmon version.
+
+Since 0.25.0, MusicBrainz follows `url` like the other metadata sources, and no longer follows the `HTTP_PROXY`,
+`HTTPS_PROXY` and `NO_PROXY` environment variables or the system's proxy settings. To keep it direct, set
+`musicbrainz = ""` under `[proxy.services]`.
 
 ```toml
 # Everything through one proxy, except Bandcamp

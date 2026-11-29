@@ -16,9 +16,10 @@ It is not the spectral viewer that `salmon up` opens during spectral review (por
 | Convert | `salmon transcode`, `salmon downconv`, `salmon compress` |
 | Tag | `salmon tag` |
 | Search | `salmon metas` (store search) and the metadata of one release URL |
-| Tools | `salmon descgen` (description generator) and `salmon images up` (image uploads) |
+| Tools | `salmon descgen` (description generator), `salmon images up` (image uploads) and, since 0.25.0, Lossy approval report (`salmon report`) |
 | Cross-upload | `salmon cross-upload`, from torrent IDs or URLs |
 | Jobs | Every job with its live log, the question it waits on, and a cancel button |
+| Settings | Since 0.25.0: each tracker's session cookie and API key (see [below](#tracker-cookies-and-api-keys-settings-page)) |
 
 Since 0.21.0 the questions an ordinary upload asks (the existing group, the metadata results, lossy master, spectral IDs, the field to edit, upload or re-run, requests, conversions, the next tracker) are buttons, checkboxes and cards instead of a text box. The spectrals question shows one spectral at a time (Previous / Next, arrow keys, Enter for Done), with a toggle back to the grid. Source is preset from the files, else from a `[WEB FLAC]`-style bracket in the folder name, and says why. The ticked trackers are final: a web upload never asks which tracker.
 
@@ -115,6 +116,27 @@ Add the name or address you type in the browser to `allowed_hosts` in `config.to
 instead of `ports`, leave `--host` at its default: salmon then listens on the host's `127.0.0.1` only, so use an SSH
 tunnel or a reverse proxy on that machine.
 
+After a real upload starts (not a dry run), the Upload page empties the store link, "search the stores anyway", group ID,
+request, spectral tracks and lossy master together with the folder, so the next album doesn't take the last one's. Since
+0.25.0.
+
+## Tracker cookies and API keys (Settings page)
+
+Since 0.25.0 the Settings page sets the `session` and `api_key` of each tracker salmon web started with, in your
+`config.toml`. Every job started after a save uses the new values, without a restart; a running job keeps the ones it
+started with.
+
+- A save is checked as a start would check the whole file. A value salmon would refuse is not written, and the page says
+  why. Only those two keys change: your comments and layout are kept.
+- After a save, the page runs the tracker connection check for that tracker (at most two requests).
+- The page never shows a saved value back: only whether it is set and, for a long one, its last 4 characters. Saved
+  values are masked in the logs.
+- Opened over plain HTTP from another machine (not HTTPS, not an SSH tunnel), the page warns that a save sends the cookie
+  unencrypted, and a save needs a second click. It isn't refused, as a VPN carries plain HTTP safely.
+- Adding or removing a tracker, and every other setting, still needs a restart of `salmon web`.
+- To turn saving off, make the file read-only: `chmod a-w config.toml`. salmon never writes a file with no write bit,
+  even as root in Docker.
+
 ## What it never does
 
 - It never sends a tracker request the CLI would not send for the same album and answers. Every job shares salmon's
@@ -129,4 +151,5 @@ tunnel or a reverse proxy on that machine.
 - An image upload never sends a file that is not an image (checked by its content), and never one from your torrent
   or seedbox folders.
 - It never shows a secret from your config: they are masked in the logs, questions and results the browser gets.
-- It keeps nothing on disk: jobs and their history live in memory, and a restart loses them.
+- It keeps nothing on disk: jobs and their history live in memory, and a restart loses them. The one file it writes is
+  your `config.toml`, when you save on the Settings page.
