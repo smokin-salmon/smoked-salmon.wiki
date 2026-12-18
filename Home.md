@@ -106,10 +106,13 @@ salmon never changes or deletes an album inside a folder listed in `library_dirs
 - The target's Do-Not-Upload list and its rule on 16-bit files above 48 kHz apply, as in `up`.
 - The target is checked for dupes as `up` does, and the release goes up with the source's group and torrent data, the source's description (links to the source tracker removed) and its images rehosted where needed. A lossy master or lossy WEB approval does not carry over: when the source approved the torrent, salmon files a lossy report on the target after the upload.
 - `--transcode V0` (or `320`, may be given twice), `--downconvert` or `--all` also upload conversions of the FLAC.
+- Since 0.26.0, files in the folder that the source torrent doesn't list (an `origin.yaml`, say) no longer stop a cross-upload. The new torrent holds exactly the source torrent's files; the others are left out of it, of its conversions and of a copy into the target's `download_directory`, and are never moved, changed or deleted. The plan names them. A listed file missing or of another size is still refused.
 - From RED to DIC, images hosted on RED are fetched and rehosted, since DIC cannot show them. salmon asks RED's API for access to its image host with your API key (or your session cookie when no API key is set), once per run, just before the first images it fetches.
 - A release whose file or folder names hold an invisible Unicode character (a no-break space, a zero-width character) is refused before the upload, with the names listed. Nothing is renamed, as your client seeds those files: fix the torrent on the source tracker first.
 - The album folder is never changed: the new torrent seeds from the same files, and a seedbox only gets the new torrent.
 - `--dry-run` reads from both trackers and sends nothing.
+
+**The same tracker twice** (since 0.26.0): `salmon cross-upload 123456 OPS OPS --conversions V0,320` uploads only a FLAC torrent's missing conversions, into its own group and edition on that tracker, without looking the release up again or asking the edition questions. It needs a conversion option (`--conversions`, `--transcode`, `--downconvert` or `--all`) and refuses `--group-id`. `--path`, `--dry-run`, `-yyy` and up to 5 torrents work as for a cross-upload, and salmon web's Cross-upload page does the same.
 
 DIC support follows chodeus's fork and has not been checked against DIC itself yet.
 
@@ -120,6 +123,8 @@ DIC support follows chodeus's fork and has not been checked against DIC itself y
 ### Uploading only transcodes (`--skip-flac-upload`)
 
 `salmon up /path/to/album -g GROUP_ID --skip-flac-upload` uploads the MP3 (and 16-bit) transcodes of a FLAC that is already in that group. The folder you give it is never changed: salmon copies it into `download_directory/.salmon-staging/`, works on the copy and removes it at the end, so `download_directory` needs free space for one copy of the album, and the folder must hold FLAC files only. The transcodes link to the group's FLAC of the same edition (media, year, edition title; the catalogue number is not compared, since sites and uploaders write it differently); formats the edition already has are marked `DUPE RISK` and left out of the default choice. Since 0.19.0 the same goes for the conversions offered after a normal FLAC upload into an existing group. Since 0.20.0, after salmon's own FLAC upload, a format counts as held only in the edition the site filed that FLAC under (year, edition title, label and catalogue number, ignoring case and punctuation); `--skip-flac-upload` keeps the rule above.
+
+Since 0.26.0, before the transcodes cite the group's FLAC (with `--skip-flac-upload`, or `m` at the group question), salmon checks that your files are that torrent's: the same audio files, by path and exact size (covers, logs and cues don't count). When they match, nothing changes. When they differ, salmon shows the torrent and the first differences and asks whether they are the same rip (default no). On no, and always with `-yyy`, the transcodes are described as made from your own FLAC instead of citing the torrent. A retagged or renamed copy differs too. No request is added.
 
 ### Uploading only what the edition is missing
 
